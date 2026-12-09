@@ -20,11 +20,16 @@ export function FormNouveauMotDePasse({ t }: { t: Dictionnaire["nouveauMotDePass
     const supabase = createClient();
     const code = new URLSearchParams(window.location.search).get("code");
     const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    const tokenHash = new URLSearchParams(window.location.search).get("token_hash");
     const accessToken = hash.get("access_token");
     const refreshToken = hash.get("refresh_token");
 
     (async () => {
-      if (code) {
+      if (tokenHash) {
+        const { error } = await supabase.auth.verifyOtp({ type: "recovery", token_hash: tokenHash });
+        if (error) setLienInvalide(true);
+        history.replaceState(null, "", window.location.pathname);
+      } else if (code) {
         const { error } = await supabase.auth.exchangeCodeForSession(code);
         if (error) setLienInvalide(true);
       } else if (accessToken && refreshToken) {
