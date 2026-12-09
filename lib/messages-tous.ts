@@ -1,18 +1,20 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-export const CLES_MESSAGES = ["selection", "prospect", "general"] as const;
+export const CLES_MESSAGES = ["selection", "prospect", "baseball", "general"] as const;
 export type CleMessage = (typeof CLES_MESSAGES)[number];
 
 export const MESSAGES_PAR_DEFAUT: Record<"fr" | "en", Record<CleMessage, string>> = {
   fr: {
     selection: "Félicitations pour votre sélection avec le Royal On Field !",
     prospect: "Merci de l'intérêt envers le programme. Un responsable prendra contact avec vous.",
+    baseball: "Merci pour votre inscription ! Les détails de la prochaine pratique vous seront transmis bientôt.",
     general: "",
   },
   en: {
     selection: "Congratulations on your selection with Royal On Field!",
     prospect: "Thank you for your interest in the program. A staff member will contact you.",
+    baseball: "Thank you for registering! The details of the next practice will be sent to you soon.",
     general: "",
   },
 };

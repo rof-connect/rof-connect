@@ -18,6 +18,11 @@ const BLOCS = [
     aide: "Affiché aux joueuses qui ont encore le statut Prospect (ou aucune équipe).",
   },
   {
+    cle: "baseball",
+    titre: "Joueurs de baseball",
+    aide: "Affiché aux joueurs de baseball à la place des deux messages ci-dessus (sélectionnés ou Prospect).",
+  },
+  {
     cle: "general",
     titre: "Autre message à tous",
     aide: "Affiché à tout le monde (joueuses, entraîneurs, direction) sous le message ci-dessus. Laisser vide pour ne rien afficher.",

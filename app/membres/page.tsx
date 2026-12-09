@@ -7,6 +7,7 @@ import { chargerSondages } from "@/lib/sondages";
 import { getDictionnaire } from "@/lib/i18n/server";
 import { marquerComplete, repondre } from "@/app/membres/agenda/actions";
 import { chargerStatutsJoueuses } from "@/lib/statuts";
+import { chargerSportsJoueuses, sportEffectif } from "@/lib/sport-joueuses";
 import { bouton as styleBouton } from "@/components/ui/boutons";
 
 type EvenementBody = { type?: string; heure?: string | null; lieu?: string | null; mode?: string | null };
@@ -110,8 +111,11 @@ export default async function MembresPage() {
   const messages = await chargerMessagesTous(locale === "en" ? "en" : "fr");
   const statutPropre = (await chargerStatutsJoueuses())[user!.id] ?? 1;
   const aSelection = statutPropre > 1 || equipes.some((m) => m.role_in_team === "athlete" && m.status_id > 1);
+  // Les joueurs de baseball ont leur propre message d'accueil (sport choisi, sinon sport de leurs équipes).
+  const sportMembre = sportEffectif(user!.id, await chargerSportsJoueuses(), equipes.map((e) => e.team?.sport ?? "").filter(Boolean));
+  const messageAccueil = sportMembre === "baseball" ? messages.baseball : aSelection ? messages.selection : messages.prospect;
   const messagesAffiches = [
-    profile?.role === "member" ? (aSelection ? messages.selection : messages.prospect) : "",
+    profile?.role === "member" ? messageAccueil : "",
     messages.general,
   ].filter((m) => m.trim());
 
