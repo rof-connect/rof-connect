@@ -363,6 +363,14 @@ export async function FicheAthlete({
               {f.lienFieldLevel}
               <input name="fieldlevel_url" type="url" defaultValue={fiche?.fieldlevel_url ?? ""} placeholder="https://www.fieldlevel.com/app/profile/…" className={champ} />
             </label>
+            <label className="flex flex-col gap-1 text-xs text-rof-gris">
+              {locale === "en" ? "Parent / guardian name" : "Nom du parent"}
+              <input name="guardian_name" defaultValue={fiche?.guardian_name ?? ""} maxLength={80} autoComplete="name" className={champ} />
+            </label>
+            <label className="flex flex-col gap-1 text-xs text-rof-gris">
+              {locale === "en" ? "Parent / guardian phone" : "Téléphone du parent"}
+              <input name="guardian_phone" type="tel" defaultValue={fiche?.guardian_phone ?? ""} maxLength={30} autoComplete="tel" placeholder="450 555-1234" className={champ} />
+            </label>
             {(["instagram", "youtube", "x"] as const).map((r) => (
               <label key={r} className="flex flex-col gap-1 text-xs text-rof-gris">
                 {r === "x" ? "X" : r === "youtube" ? "YouTube" : "Instagram"}

@@ -32,6 +32,8 @@ export async function modifierMaFiche(formData: FormData) {
     throws: txt(formData.get("throws"), 10) || null,
     bats: txt(formData.get("bats"), 10) || null,
     fieldlevel_url: fieldlevel || null,
+    guardian_name: txt(formData.get("guardian_name"), 80) || null,
+    guardian_phone: txt(formData.get("guardian_phone"), 30) || null,
   };
 
   // RLS : la joueuse ne peut écrire que sa propre fiche.
