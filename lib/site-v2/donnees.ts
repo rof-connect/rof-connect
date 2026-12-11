@@ -227,6 +227,7 @@ export const CONTENU: Record<Sport, Contenu> = {
       { y: "2023", l: ["Champions provinciaux Petite Ligue Québec — 8U", "Champion 2023 Can-Am United League 12U", "Champions Cornwall Invitational All-Star Tournament — 8U"] },
     ],
     engagees: [
+      { who: "Arnaud Malo", s: "Thetford Baseball", m: "Receveur · Sainte-Mélanie, QC", c: "2026", photo: "/photos/committed-arnaud-malo-v2.jpg" },
       { who: "Etienne Guertin", s: "Genesee Community College", m: "RHP · NJCAA · Baseball", c: "2026", photo: "/photos/committed-etienne-guertin-v2.jpg" },
       { who: "Xavier Bellande", s: "Cégep de Drummondville", m: "Voltigeurs · Baseball", c: "2024", photo: "/photos/committed-xavier-bellande-v2.jpg" },
       { who: "Guillaume Doucet", s: "Cégep de Drummondville", m: "Voltigeurs · Baseball", c: "2024", photo: "/photos/committed-guillaume-doucet-v2.jpg" },
