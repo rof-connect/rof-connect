@@ -31,6 +31,9 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      // Portail CA (app indépendante, portail-ca.vercel.app) : royalonfield.ca/ca y mène directement. Temporaire (307) pour pouvoir changer la cible.
+      { source: "/ca", destination: "https://portail-ca.vercel.app/ca", permanent: false },
+      { source: "/ca/:path*", destination: "https://portail-ca.vercel.app/ca/:path*", permanent: false },
       { source: "/:path*", has: [{ type: "host", value: "royalonfield.com" }], destination: "https://royalonfield.ca/:path*", permanent: true },
       { source: "/:path*", has: [{ type: "host", value: "www.royalonfield.com" }], destination: "https://royalonfield.ca/:path*", permanent: true },
       { source: "/:path*", has: [{ type: "host", value: "www.royalonfield.ca" }], destination: "https://royalonfield.ca/:path*", permanent: true },
