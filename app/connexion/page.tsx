@@ -67,6 +67,12 @@ export default async function ConnexionPage({
           {c.programme} →
         </Link>
       </p>
+
+      <p className="mt-8 text-center">
+        <a href="https://portail-ca.vercel.app" className="text-xs text-rof-gris underline">
+          Portail CA
+        </a>
+      </p>
     </main>
   );
 }

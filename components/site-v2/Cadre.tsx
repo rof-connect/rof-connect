@@ -93,7 +93,12 @@ export function Cadre({ sport, provisoire, accueil, children }: { sport: Sport; 
           </div>
           <FormInfolettrePied sport={sport} />
           <div className="bottom">
-            <span>© 2026 Royal On Field</span>
+            <span>
+              © 2026 Royal On Field ·{" "}
+              <a href="https://portail-ca.vercel.app" style={{ display: "inline", color: "inherit", opacity: 0.6, fontSize: "inherit", padding: 0, minHeight: 0 }}>
+                Portail CA
+              </a>
+            </span>
             <ul className="footer-affil" aria-label="Affiliations">
               {affiliationsDe(sport).map((l) => (
                 <li key={l.nom}>
