@@ -406,12 +406,6 @@ export const NIVEAU_COMPETITION_PROVISOIRE: Record<string, string> = {
   "16U Bertrand": "SCOUT TEAM",
 };
 
-/** Ordre d'affichage par défaut des équipes (quand la Direction n'a pas saisi d'ordre). */
-export const ORDRE_PUBLIC: Record<Sport, string[]> = {
-  softball: [],
-  baseball: ["8U", "9/10U Di Peco", "11/12U Allard", "13U Dostaler", "14U Wagner", "16U", "Prep School"],
-};
-
 /** Texte « niveaux » de l'accès rapide Équipes. */
 export const NIVEAUX: Record<Sport, string> = { softball: "10U à Varsity", baseball: "8U à Prep School" };
 

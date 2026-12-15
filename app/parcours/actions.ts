@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getResend, EXPEDITEUR } from "@/lib/resend";
-import { calculer, resumeTexte, DIVISIONS, NIVEAUX } from "@/lib/parcours/calcul";
+import { calculer, resumeTexte, sportParcours, vocabulaire, DIVISIONS, NIVEAUX } from "@/lib/parcours/calcul";
 import { genererBilanPdf } from "@/lib/parcours/bilan-pdf";
 import { parcoursOuvert } from "@/lib/statuts";
 
@@ -57,7 +57,10 @@ export async function soumettreParcoursMembre(b: Record<string, unknown>): Promi
 async function traiter(b: Record<string, unknown>, profileId: string | null): Promise<ReponseParcours> {
 
   const niveau = String(b.niveau ?? "");
+  const sport = sportParcours(b.sport);
+  const v = vocabulaire(sport);
   const i = {
+    sport,
     prenom: txt(b.prenom, 60),
     nom: txt(b.nom, 60),
     dob: txt(b.dob, 10),
@@ -76,7 +79,7 @@ async function traiter(b: Record<string, unknown>, profileId: string | null): Pr
     courrielParent: txt(b.courrielParent, 120).toLowerCase(),
     telephone: txt(b.telephone, 30),
   };
-  if (!i.prenom || !i.nom) return { ok: false, erreur: "Le prénom et le nom de la joueuse sont requis." };
+  if (!i.prenom || !i.nom) return { ok: false, erreur: `Le prénom et le nom ${v.du} sont requis.` };
   if (!COURRIEL.test(i.courrielParent)) return { ok: false, erreur: "Un courriel valide du parent ou tuteur est requis." };
   if (b.consentement !== true) return { ok: false, erreur: "Le consentement du parent ou tuteur est requis." };
 
@@ -127,7 +130,7 @@ async function traiter(b: Record<string, unknown>, profileId: string | null): Pr
     const resume = resumeTexte(i, r);
     const nomPdf =
       "Bilan-Parcours-" +
-      (`${i.prenom}-${i.nom}`.normalize("NFD").replace(/[^\w-]+/g, "").replace(/-+/g, "-").replace(/^-|-$/g, "") || "joueuse") +
+      (`${i.prenom}-${i.nom}`.normalize("NFD").replace(/[^\w-]+/g, "").replace(/-+/g, "-").replace(/^-|-$/g, "") || v.joueur) +
       ".pdf";
     const parcours = r.parcours.map((o) => `${o.k} · ${o.n}`).join(", ");
     const prenom = esc(i.prenom);
@@ -136,17 +139,17 @@ async function traiter(b: Record<string, unknown>, profileId: string | null): Pr
       from: EXPEDITEUR,
       to: [i.courrielParent],
       replyTo: NOTIFICATION,
-      subject: `Le bilan de parcours de ${i.prenom} — Royal Softball On Field`,
+      subject: `Le bilan de parcours de ${i.prenom} — ${v.programme}`,
       html:
         `<div style="font-family:Arial,sans-serif;color:#111;max-width:560px;line-height:1.5">` +
-        `<div style="background:#000;color:#fff;padding:18px 22px"><div style="color:#D9B44A;font-size:12px;letter-spacing:2px">ROYAL SOFTBALL ON FIELD</div>` +
+        `<div style="background:#000;color:#fff;padding:18px 22px"><div style="color:#D9B44A;font-size:12px;letter-spacing:2px">${v.programme.toUpperCase()}</div>` +
         `<div style="font-size:20px;font-weight:bold;margin-top:4px">Bilan de parcours de ${prenom}</div></div>` +
         `<div style="padding:18px 22px;border:1px solid #ddd;border-top:0"><p>Bonjour,</p>` +
         `<p>Merci d'avoir rempli le questionnaire de parcours pour ${prenom}. Son bilan est en pièce jointe : sa date repère (<strong>automne ${r.repere}</strong>), la présentation des parcours possibles et les prochaines étapes.</p>` +
         `<p><strong>Les parcours présentés :</strong> ${esc(parcours)}</p>` +
         `<p>Le bilan contient aussi un plan d'action avec un calendrier d'étapes et notre suggestion de faire appel à Athlete Recruiting Centre pour le volet scolaire. ${prenom} peut changer son choix de parcours en tout temps dans l'application ROF Connect : le calendrier est alors recalculé.</p>` +
         `<p style="font-size:13px;color:#666">Ce bilan est établi automatiquement à partir de vos réponses. Il ne remplace ni une décision d'admissibilité du NCAA, ni le plan individuel complet. Nous communiquerons avec vous pour planifier une rencontre.</p>` +
-        `<p style="margin-bottom:0">Royal Softball On Field · Repentigny, Québec</p></div></div>`,
+        `<p style="margin-bottom:0">${v.programme} · Repentigny, Québec</p></div></div>`,
       attachments: [{ filename: nomPdf, content: pdf }],
     });
     if (rep.error) throw new Error(rep.error.message);
@@ -156,7 +159,7 @@ async function traiter(b: Record<string, unknown>, profileId: string | null): Pr
         from: EXPEDITEUR,
         to: [NOTIFICATION],
         replyTo: i.courrielParent,
-        subject: `Nouveau questionnaire de parcours : ${i.prenom} ${i.nom}`,
+        subject: `Nouveau questionnaire de parcours (${sport}) : ${i.prenom} ${i.nom}`,
         html: `<pre style="font-family:ui-monospace,Menlo,monospace;font-size:13px;white-space:pre-wrap">${esc(resume)}</pre>`,
         attachments: [{ filename: nomPdf, content: pdf }],
       })

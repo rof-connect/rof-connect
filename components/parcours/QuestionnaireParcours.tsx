@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { soumettreParcours, soumettreParcoursMembre } from "@/app/parcours/actions";
-import { calculer, plage, margeTexte, ouverture, fmtDate, DIVISIONS, NIVEAUX } from "@/lib/parcours/calcul";
+import { calculer, plage, margeTexte, ouverture, fmtDate, vocabulaire, DIVISIONS, NIVEAUX, POSITIONS_SPORT } from "@/lib/parcours/calcul";
 
 const CSS = `
 .qp{--navy:#12294F;--gold:#D9B44A;--goldd:#D9B44A;--fg:#FFFFFF;--mut:#A8A8A8;--line:#2A2A2A;--bg:#111111;--card:#0A0A0A;--soft:#1E1A0C;--bad:#E0524A;--badbg:#2A1210;--ok:#4FB477;--okbg:#0F2218;
@@ -74,12 +74,13 @@ function Choix({ name, valeur, onChange, options }: { name: string; valeur: stri
   );
 }
 
-export function QuestionnaireParcours({ membre = false, initial = {} }: { membre?: boolean; initial?: Partial<Formulaire> }) {
+export function QuestionnaireParcours({ membre = false, sport = 'softball', initial = {} }: { membre?: boolean; sport?: 'softball' | 'baseball'; initial?: Partial<Formulaire> }) {
+  const v = vocabulaire(sport);
   const [f, setF] = useState<Formulaire>({ ...VIDE, ...initial });
   const [etat, setEtat] = useState<{ statut: 'repos' | 'envoi' | 'ok' | 'erreur'; message: string }>({ statut: 'repos', message: '' });
   const maj = (k: keyof Formulaire) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF((s) => ({ ...s, [k]: e.target.value }));
   const now = useMemo(() => new Date(), []);
-  const r = useMemo(() => calculer({ dob: f.dob, fin: f.fin, niveau: f.niveau, projet: f.projet, duree: f.duree }, now), [f.dob, f.fin, f.niveau, f.projet, f.duree, now]);
+  const r = useMemo(() => calculer({ sport, dob: f.dob, fin: f.fin, niveau: f.niveau, projet: f.projet, duree: f.duree }, now), [sport, f.dob, f.fin, f.niveau, f.projet, f.duree, now]);
 
   const basculerDiv = (d: string) => setF((s) => ({ ...s, divisions: s.divisions.includes(d) ? s.divisions.filter((x) => x !== d) : [...s.divisions, d] }));
   const pret = r && f.prenom.trim() && f.nom.trim() && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.courrielParent.trim()) && f.consentement;
@@ -89,7 +90,7 @@ export function QuestionnaireParcours({ membre = false, initial = {} }: { membre
     if (!pret || etat.statut === 'envoi') return;
     setEtat({ statut: 'envoi', message: '' });
     try {
-      const data = await (membre ? soumettreParcoursMembre(f) : soumettreParcours(f));
+      const data = await (membre ? soumettreParcoursMembre({ ...f, sport }) : soumettreParcours({ ...f, sport }));
       if (data.ok) setEtat({ statut: 'ok', message: data.message || "Merci! Le bilan vient d'être envoyé à " + f.courrielParent.trim() + '. Pensez à vérifier vos courriels indésirables.' });
       else setEtat({ statut: 'erreur', message: data.erreur || 'Une erreur est survenue. Réessayez dans un instant.' });
     } catch {
@@ -101,21 +102,21 @@ export function QuestionnaireParcours({ membre = false, initial = {} }: { membre
     <div className="qp">
       <style>{CSS}</style>
       <header className="qp-top"><div className="qp-in">
-        <div className="qp-kick">Royal Softball On Field · Repentigny</div>
+        <div className="qp-kick">{v.programme} · Repentigny</div>
         <h1>Questionnaire<br /><span>de parcours</span></h1>
         <p style={{ margin: 0, maxWidth: '56ch' }}>Quelques questions, cinq minutes. Vos réponses servent à calculer les dates et le nombre de saisons de chaque parcours. Vous recevrez le bilan par courriel.</p>
       </div></header>
 
       <form className="qp-wrap" onSubmit={envoyer} noValidate>
         <section className="qp-sec">
-          <h2>1 · La joueuse</h2>
+          <h2>1 · {v.Le}</h2>
           <p className="qp-hint">Seules la date de naissance et l'année de fin du secondaire sont nécessaires au calcul.</p>
           <div className="qp-grid">
-            <div><label htmlFor="qp-prenom">Prénom de la joueuse</label><input id="qp-prenom" type="text" value={f.prenom} onChange={maj('prenom')} autoComplete="off" /></div>
+            <div><label htmlFor="qp-prenom">Prénom {v.du}</label><input id="qp-prenom" type="text" value={f.prenom} onChange={maj('prenom')} autoComplete="off" /></div>
             <div><label htmlFor="qp-nom">Nom</label><input id="qp-nom" type="text" value={f.nom} onChange={maj('nom')} autoComplete="off" /></div>
             <div><label htmlFor="qp-dob">Date de naissance</label><input id="qp-dob" type="date" min="2003-01-01" max="2016-12-31" value={f.dob} onChange={maj('dob')} /></div>
             <div><label htmlFor="qp-pos">Position principale</label>
-              <select id="qp-pos" value={f.position} onChange={maj('position')}><option value="">—</option>{['Lanceuse', 'Receveuse', 'Avant-champ', 'Voltigeuse', 'Polyvalente'].map((p) => <option key={p}>{p}</option>)}</select></div>
+              <select id="qp-pos" value={f.position} onChange={maj('position')}><option value="">—</option>{POSITIONS_SPORT[sport].map((p) => <option key={p}>{p}</option>)}</select></div>
             <div className="qp-full"><label htmlFor="qp-eq">Équipe / niveau actuel <span className="qp-sub">Ex. : On Field, Provincial, Midget AAA…</span></label><input id="qp-eq" type="text" value={f.equipe} onChange={maj('equipe')} autoComplete="off" /></div>
           </div>
         </section>
@@ -124,7 +125,7 @@ export function QuestionnaireParcours({ membre = false, initial = {} }: { membre
           <h2>2 · Les études</h2>
           <p className="qp-hint">Le parcours scolaire détermine l'année d'arrivée au collège américain.</p>
           <div className="qp-grid">
-            <div><label htmlFor="qp-fin">Année où elle termine le secondaire V <span className="qp-sub">Fin des classes, en juin</span></label>
+            <div><label htmlFor="qp-fin">Année où {v.il} termine le secondaire V <span className="qp-sub">Fin des classes, en juin</span></label>
               <select id="qp-fin" value={f.fin} onChange={maj('fin')}><option value="">—</option>{[2026, 2027, 2028, 2029, 2030, 2031].map((a) => <option key={a}>{a}</option>)}</select></div>
             <div><label htmlFor="qp-niv">Niveau actuel</label>
               <select id="qp-niv" value={f.niveau} onChange={maj('niveau')}><option value="">—</option>{NIVEAUX.map((n) => <option key={n}>{n}</option>)}</select></div>
@@ -158,7 +159,7 @@ export function QuestionnaireParcours({ membre = false, initial = {} }: { membre
         {r && (
           <div aria-live="polite">
             <div className="qp-clock"><div className="qp-kick">Sa date repère</div><div className="qp-big">Automne {r.repere}</div>
-              <p style={{ margin: 0, fontSize: 14.5 }}>{f.prenom.trim() || 'La joueuse'} atteint 19 ans le {fmtDate(r.anniversaire19)}. L'horloge de cinq ans démarre au plus tard à la rentrée de septembre {r.repere}, même sans études collégiales.</p></div>
+              <p style={{ margin: 0, fontSize: 14.5 }}>{f.prenom.trim() || v.Le} atteint 19 ans le {fmtDate(r.anniversaire19)}. L'horloge de cinq ans démarre au plus tard à la rentrée de septembre {r.repere}, même sans études collégiales.</p></div>
             {r.alertes.map((a: string, n: number) => <div key={n} className="qp-alert">{a}</div>)}
             <h2 style={{ marginBottom: 10 }}>Les parcours possibles</h2>
             {r.parcours.map((o) => {
@@ -200,7 +201,7 @@ export function QuestionnaireParcours({ membre = false, initial = {} }: { membre
 
         <section className="qp-sec" style={{ marginTop: 16 }}>
           <h2>4 · Recevoir le bilan par courriel</h2>
-          <p className="qp-hint">Le bilan de la joueuse (PDF) est envoyé au parent ou tuteur.</p>
+          <p className="qp-hint">Le bilan {v.du} (PDF) est envoyé au parent ou tuteur.</p>
           <div className="qp-grid">
             <div><label htmlFor="qp-par">Nom du parent / tuteur</label><input id="qp-par" type="text" value={f.parent} onChange={maj('parent')} autoComplete="name" /></div>
             <div><label htmlFor="qp-cour">Courriel du parent / tuteur</label><input id="qp-cour" type="email" value={f.courrielParent} onChange={maj('courrielParent')} autoComplete="email" /></div>
@@ -209,12 +210,12 @@ export function QuestionnaireParcours({ membre = false, initial = {} }: { membre
             <div className="qp-full">
               <label className={'qp-opt' + (f.consentement ? ' on' : '')}>
                 <input type="checkbox" checked={f.consentement} onChange={(e) => setF((s) => ({ ...s, consentement: e.target.checked }))} />
-                <span>Je suis le parent ou le tuteur de la joueuse, ou j'ai son autorisation. J'accepte que Royal On Field conserve ces renseignements pour préparer la rencontre et m'envoyer le bilan par courriel. Je peux demander leur accès ou leur retrait en tout temps.</span>
+                <span>Je suis le parent ou le tuteur {v.du}, ou j'ai son autorisation. J'accepte que Royal On Field conserve ces renseignements pour préparer la rencontre et m'envoyer le bilan par courriel. Je peux demander leur accès ou leur retrait en tout temps.</span>
               </label></div>
           </div>
           <div style={{ marginTop: 14 }}>
             <button className="qp-btn" type="submit" disabled={!pret || etat.statut === 'envoi'}>{etat.statut === 'envoi' ? 'Envoi en cours…' : 'Recevoir le bilan par courriel'}</button>
-            {!pret && <p className="qp-note" style={{ marginTop: 8 }}>Pour envoyer : date de naissance, année de fin du secondaire, nom de la joueuse, courriel du parent et consentement.</p>}
+            {!pret && <p className="qp-note" style={{ marginTop: 8 }}>Pour envoyer : date de naissance, année de fin du secondaire, nom {v.du}, courriel du parent et consentement.</p>}
           </div>
           {etat.statut === 'ok' && <div className="qp-msg ok" role="status">{etat.message}</div>}
           {etat.statut === 'erreur' && <div className="qp-msg err" role="alert">{etat.message}</div>}

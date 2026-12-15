@@ -5,7 +5,7 @@ import { chargerArchivees } from "@/lib/joueuses-archivees";
 import { chargerGroupes } from "@/lib/groupes";
 import { urlsPhotosEquipes } from "@/lib/photos-equipes";
 import { chargerStatutsJoueuses, statutEffectif } from "@/lib/statuts";
-import { NIVEAU_COMPETITION_PROVISOIRE, ORDRE_PUBLIC, GAMECHANGER_LIEN_PROVISOIRE, GAMECHANGER_PROVISOIRE, idGameChanger, lienGameChanger, type Sport } from "./donnees";
+import { NIVEAU_COMPETITION_PROVISOIRE, GAMECHANGER_LIEN_PROVISOIRE, GAMECHANGER_PROVISOIRE, idGameChanger, lienGameChanger, type Sport } from "./donnees";
 
 export type EquipePublique = {
   id: string;
@@ -77,16 +77,16 @@ type LigneEquipe = {
   niveau_competition?: string | null;
 };
 
+/** « Baseball 11/12U - Allard » → 12 ; une équipe sans âge (Prep School) passe à la fin. */
+const rangAge = (nom: string) => Number(/(\d{1,2})\s*U/i.exec(nom)?.[1] ?? 99);
+
 async function enrichir(lignes: LigneEquipe[], admin: ReturnType<typeof createAdminClient>): Promise<{ equipes: EquipePublique[]; joueuses: number }> {
   const liste = [...lignes].sort((a, b) => {
     const oa = a.ordre_affichage ?? Number.MAX_SAFE_INTEGER;
     const ob = b.ordre_affichage ?? Number.MAX_SAFE_INTEGER;
     if (oa !== ob) return oa - ob;
-    // Ordre par défaut propre au sport (ex. baseball : 8U → Prep School), sinon tri habituel.
-    const ordre = ORDRE_PUBLIC[a.sport as Sport] ?? [];
-    const ia = ordre.indexOf(nomPublicParDefaut(a.name));
-    const ib = ordre.indexOf(nomPublicParDefaut(b.name));
-    if (ia !== -1 || ib !== -1) return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+    // Baseball : classement automatique par âge (8U → Prep School). Softball : tri habituel.
+    if (a.sport === "baseball" && b.sport === "baseball") return rangAge(a.name) - rangAge(b.name) || a.name.localeCompare(b.name);
     return comparerEquipes(a, b);
   });
 

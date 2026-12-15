@@ -42,7 +42,7 @@ export default async function RosterPage({ params, searchParams }: { params: Pro
           <dl className="roster-meta">
             <div>
               <dt>{f ? "Joueuses" : "Joueurs"}</dt>
-              <dd>{r.total}</dd>
+              <dd>{r.total || "À venir"}</dd>
             </div>
             <div>
               <dt>Saison</dt>

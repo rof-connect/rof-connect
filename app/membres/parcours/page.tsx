@@ -2,6 +2,8 @@ import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
 import { QuestionnaireParcours } from "@/components/parcours/QuestionnaireParcours";
 import { parcoursOuvert } from "@/lib/statuts";
+import { chargerSportsJoueuses, sportPourAge } from "@/lib/sport-joueuses";
+import { POSITIONS_SPORT } from "@/lib/parcours/calcul";
 
 export default async function ParcoursMembrePage() {
   const supabase = await createClient();
@@ -37,7 +39,7 @@ export default async function ParcoursMembrePage() {
     .maybeSingle();
   const { data: equipes } = await supabase
     .from("team_members")
-    .select("teams!inner (name)")
+    .select("teams!inner (name, sport)")
     .eq("profile_id", user!.id)
     .eq("role_in_team", "athlete")
     .eq("teams.archived", false);
@@ -45,7 +47,9 @@ export default async function ParcoursMembrePage() {
   const nomComplet = (profile?.full_name ?? "").trim();
   const [prenom = "", ...reste] = nomComplet.split(/\s+/);
   const emailReel = (e?: string | null) => (e && !e.endsWith(".rofconnect.test") ? e : "");
-  const POSITIONS = ["Lanceuse", "Receveuse", "Avant-champ", "Voltigeuse", "Polyvalente"];
+  const sportsEquipes = (equipes ?? []).map((e) => (Array.isArray(e.teams) ? e.teams[0] : (e.teams as { sport: string } | null))?.sport ?? "").filter(Boolean);
+  const sport = sportPourAge(user!.id, await chargerSportsJoueuses(), sportsEquipes);
+  const POSITIONS = POSITIONS_SPORT[sport];
 
   const { data: precedentes } = await supabase
     .from("parcours_demandes")
@@ -63,6 +67,7 @@ export default async function ParcoursMembrePage() {
       )}
       <QuestionnaireParcours
         membre
+        sport={sport}
         initial={{
           prenom,
           nom: reste.join(" "),

@@ -293,7 +293,7 @@ export default async function SiteV2({ searchParams }: { searchParams: Promise<{
                   </div>
                 ))}
                 <div className="actions">
-                  <Link className="btn blue" href="/parcours">Questionnaire de parcours →</Link>
+                  <Link className="btn blue" href={`/parcours?sport=${sport}`}>Questionnaire de parcours →</Link>
                   <Link className="btn solid" href="/inscription">Créer mon profil</Link>
                   {lienFieldLevel(FIELDLEVEL[sport]) && (
                     <a className="btn ghost-clair" href={lienFieldLevel(FIELDLEVEL[sport])} target="_blank" rel="noopener noreferrer">
@@ -380,7 +380,7 @@ export default async function SiteV2({ searchParams }: { searchParams: Promise<{
                 <h3>Ton nom ici.</h3>
                 <p>{c.videEngagements}</p>
                 <p style={{ marginTop: 18 }}>
-                  <Link className="btn solid" href="/parcours">Commencer mon parcours →</Link>
+                  <Link className="btn solid" href={`/parcours?sport=${sport}`}>Commencer mon parcours →</Link>
                 </p>
               </div>
             )}
