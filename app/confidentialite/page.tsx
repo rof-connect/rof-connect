@@ -33,6 +33,7 @@ const FR: { titre: string; maj: string; retour: string; intro: string; sections:
         "Utilisation de ROF Connect : présences, messages, réponses aux sondages et documents.",
         "Questionnaire de parcours : date de naissance, études, niveau d'anglais, projets sportifs et scolaires, coordonnées du parent.",
         "Infolettre : courriel et sport choisi.",
+        "Demande d'évaluation : prénom de l'athlète, mois et année de naissance, niveau actuel, nom, courriel et téléphone du parent, message. La demande est envoyée par courriel à la Direction et n'est pas inscrite dans ROF Connect.",
       ],
     },
     {
@@ -130,6 +131,7 @@ const EN: typeof FR = {
         "Use of ROF Connect: attendance, messages, poll answers and documents.",
         "Pathway questionnaire: date of birth, studies, English level, athletic and academic plans, parent contact details.",
         "Newsletter: email and chosen sport.",
+        "Evaluation request: athlete's first name, birth month and year, current level, parent's name, email and phone, message. The request is sent by email to the Direction and is not recorded in ROF Connect.",
       ],
     },
     {

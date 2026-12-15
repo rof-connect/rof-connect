@@ -943,3 +943,6 @@ html:has(.v2){scroll-behavior:smooth}
 
 /* Survol sobre des cartes d'équipes : contour or, sans déplacement */
 .v2 .team.team-carte:hover,.v2 .team.team-carte:focus-visible{transform:none;outline:2px solid var(--gold-soft);outline-offset:-2px}
+
+/* Fiche d'équipe : boutons d'action sous les chiffres */
+.v2 .roster-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}

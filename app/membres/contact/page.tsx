@@ -2,7 +2,7 @@ type Personne = { nom: string; titre: string; tel?: string; info?: string };
 
 const EQUIPE: Personne[] = [
   { nom: "Francois Martel", titre: "Directeur financier", tel: "514-241-6540" },
-  { nom: "Eric Dostaler", titre: "Directeur administration", tel: "514-887-0721" },
+  { nom: "Éric Dostaler", titre: "Directeur administration", tel: "514-887-0721" },
   { nom: "Nicholas Di Peco", titre: "Directeur performance", tel: "514-234-4453" },
   { nom: "Bryan Riley", titre: "Directeur adjoint performance" },
   { nom: "Carlos Farigliano", titre: "Entraîneur des lanceuses" },

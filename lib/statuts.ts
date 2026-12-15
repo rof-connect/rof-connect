@@ -1,5 +1,6 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { dateReferenceAge, type SportAge } from "@/lib/age-charte";
 
 export const STATUTS = [
   { id: 1, nom: "Prospect" },
@@ -66,24 +67,8 @@ export function statutEffectif(profileId: string, statuts: Record<string, number
   return statuts[profileId] ?? (statutsEquipes.length ? Math.max(...statutsEquipes) : 1);
 }
 
-/** 1er septembre de la saison en cours : le plus récent 1er septembre qui n'est pas dans le futur. */
-export function premierSeptembre(now = new Date()) {
-  const annee = now.getMonth() >= 8 ? now.getFullYear() : now.getFullYear() - 1;
-  return new Date(annee, 8, 1);
-}
-
-export type SportAge = "softball" | "baseball";
-
-/**
- * Date à laquelle l'âge est calculé, selon la charte d'âge du sport (saison 2027) :
- * - baseball : charte Little League 2027, âge au 31 août 2027 (année du printemps) ;
- * - softball : charte USA Softball 2027, âge au 31 août 2026 (veille du début de la saison, le 1er septembre 2026), selon la colonne « Age » du tableau.
- * Chaque année, la date se déplace d'un an d'elle-même (le 1er septembre).
- */
-export function dateReferenceAge(now = new Date(), sport: SportAge = "baseball") {
-  const printemps = premierSeptembre(now).getFullYear() + 1;
-  return new Date(sport === "softball" ? printemps - 1 : printemps, 7, 31);
-}
+// La charte d'âge (dates de référence) vit dans lib/age-charte.ts : le site public s'en sert aussi.
+export { premierSeptembre, dateReferenceAge, type SportAge } from "@/lib/age-charte";
 
 /**
  * Statut selon la charte d'âge du sport.

@@ -46,7 +46,7 @@ type Contenu = {
 export const CONTENU: Record<Sport, Contenu> = {
   softball: {
     mot: "Softball",
-    kicker: "Royal Softball On Field · Repentigny, QC",
+    kicker: "Royal On Field Softball · Repentigny, QC",
     accroche:
       "Le programme élite de softball du Québec. Performance athlétique, parcours académique et caractère — de 10U jusqu'au collège américain.",
     saison: "Saison 2027",
@@ -91,10 +91,10 @@ export const CONTENU: Record<Sport, Contenu> = {
       { m: "JUIN", y: "2027", t: "Alliance Softball Qualifier", p: "Syracuse, New York", tag: "Qualification", hl: true },
       { m: "JUIN", y: "2027", t: "Binghamton", p: "Binghamton, New York", tag: "Tournoi" },
       { m: "JUIL", y: "2027", t: "PGF New Jersey", p: "New Jersey, États-Unis", tag: "Showcase", important: true },
-      { m: "JUIL", y: "2027", t: "Championnat Canadien LL", p: "Lieu à confirmer", tag: "Championnat", hl: true, important: true },
+      { m: "JUIL", y: "2027", t: "Championnat canadien LL", p: "Lieu à confirmer", tag: "Championnat", hl: true, important: true },
     ],
     bannieres: [
-      { style: "canada", titre: "Champion canadien", sous: "Softball", annee: "2026", mention: "Championnes", categorie: "12U · 14U · 16U", embleme: "canada" },
+      { style: "canada", titre: "Championnes canadiennes", sous: "Softball", annee: "2026", mention: "Championnes", categorie: "12U · 14U · 16U", embleme: "canada" },
       { style: "canada", titre: "World Series", sous: "Softball", annee: "2026", mention: "Participation", categorie: "12U · 14U · 16U", embleme: "ll" },
       { style: "canada", titre: "Eastern Canadian Championship", sous: "Softball Canada", annee: "2026", mention: "Champions", categorie: "Est du Canada", embleme: "sc" },
       { style: "provincial", titre: "Champion provincial", sous: "Softball Québec", annee: "2026", mention: "Championnes", categorie: "17U", embleme: "sq" },
@@ -102,11 +102,11 @@ export const CONTENU: Record<Sport, Contenu> = {
       { style: "tournoi", titre: "Fastpitch Nation", sous: "The Thin Blue Line", annee: "2026", mention: "Championnes", categorie: "14U · 5-2", embleme: "fpn" },
       { style: "tournoi", titre: "Homerun Softball", sous: "Binghamton", annee: "2026", mention: "Championnes", categorie: "14U · 16U", embleme: "homerun" },
       { style: "tournoi", titre: "NSA", sous: "Lakeland, Floride", annee: "2026", mention: "Championnes", categorie: "14U · 16U", embleme: "nsa" },
-      { style: "canada", titre: "Champion canadien", sous: "Softball", annee: "2025", mention: "Championnes", categorie: "12U · 14U · 16U", embleme: "canada" },
+      { style: "canada", titre: "Championnes canadiennes", sous: "Softball", annee: "2025", mention: "Championnes", categorie: "12U · 14U · 16U", embleme: "canada" },
       { style: "canada", titre: "World Series", sous: "Softball", annee: "2025", mention: "Participation", categorie: "12U · 14U · 16U", embleme: "ll" },
       { style: "provincial", titre: "Champion provincial", sous: "Softball Québec", annee: "2025", mention: "Championnes", categorie: "15U", embleme: "sq" },
       { style: "tournoi", titre: "Triple Crown", sous: "Binghamton", annee: "2025", mention: "Championnes", categorie: "Binghamton", embleme: "tc" },
-      { style: "canada", titre: "Champion canadien", sous: "Softball", annee: "2024", mention: "Championnes", categorie: "12U · 14U", embleme: "canada" },
+      { style: "canada", titre: "Championnes canadiennes", sous: "Softball", annee: "2024", mention: "Championnes", categorie: "12U · 14U", embleme: "canada" },
       { style: "canada", titre: "World Series", sous: "Softball", annee: "2024", mention: "Participation", categorie: "12U · 14U", embleme: "ll" },
       { style: "provincial", titre: "Champion provincial", sous: "Softball Québec", annee: "2024", mention: "Championnes", categorie: "15U", embleme: "sq" },
     ],
@@ -114,7 +114,7 @@ export const CONTENU: Record<Sport, Contenu> = {
       {
         y: "2026",
         l: [
-          "Champion canadien Softball — 12U, 14U, 16U",
+          "Championnes canadiennes de softball — 12U, 14U, 16U",
           "World Series Softball — 12U, 14U, 16U",
           "Champion de l'Est du Canada (Softball Canada)",
           "Champion Fastpitch Nation « Firecracker on the 4th » — 16U (8 victoires, 2 défaites)",
@@ -124,14 +124,14 @@ export const CONTENU: Record<Sport, Contenu> = {
       {
         y: "2025",
         l: [
-          "Champion canadien Softball — 12U, 14U, 16U",
+          "Championnes canadiennes de softball — 12U, 14U, 16U",
           "World Series Softball — 12U, 14U, 16U",
         ],
       },
       {
         y: "2024",
         l: [
-          "Champion canadien Softball — 12U, 14U",
+          "Championnes canadiennes de softball — 12U, 14U",
           "World Series Softball — 12U, 14U",
         ],
       },
@@ -151,7 +151,7 @@ export const CONTENU: Record<Sport, Contenu> = {
   },
   baseball: {
     mot: "Baseball",
-    kicker: "Royal Baseball On Field · Repentigny, QC",
+    kicker: "Royal On Field Baseball · Repentigny, QC",
     accroche:
       "Le programme élite de baseball du Québec. Du 8U au Prep School, bâti sur le même standard Royal : travail, caractère, excellence.",
     saison: "Saison 2027",
@@ -229,8 +229,8 @@ export const CONTENU: Record<Sport, Contenu> = {
     engagees: [
       { who: "Arnaud Malo", s: "Cégep de Thetford", m: "Receveur · Sainte-Mélanie, QC", c: "2026", photo: "/photos/committed-arnaud-malo-v2.jpg" },
       { who: "Etienne Guertin", s: "Genesee Community College", m: "RHP · NJCAA · Baseball", c: "2026", photo: "/photos/committed-etienne-guertin-v2.jpg" },
-      { who: "Xavier Bellande", s: "Cégep de Drummondville", m: "Voltigeurs · Baseball", c: "2024", photo: "/photos/committed-xavier-bellande-v2.jpg" },
-      { who: "Guillaume Doucet", s: "Cégep de Drummondville", m: "Voltigeurs · Baseball", c: "2024", photo: "/photos/committed-guillaume-doucet-v2.jpg" },
+      { who: "Xavier Bellande", s: "Cégep de Drummondville", m: "Voltigeur · Baseball", c: "2024", photo: "/photos/committed-xavier-bellande-v2.jpg" },
+      { who: "Guillaume Doucet", s: "Cégep de Drummondville", m: "Voltigeur · Baseball", c: "2024", photo: "/photos/committed-guillaume-doucet-v2.jpg" },
     ],
     videCalendrier: "Les tournois et showcases du programme baseball seront publiés ici dès qu'ils seront confirmés.",
     videPalmares: "Le palmarès du programme baseball sera ajouté ici.",

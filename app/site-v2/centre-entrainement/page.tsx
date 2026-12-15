@@ -4,8 +4,18 @@ import Image from "next/image";
 import Link from "next/link";
 import { Cadre } from "@/components/site-v2/Cadre";
 import { CENTRE, CONTENU, sportDe } from "@/lib/site-v2/donnees";
+import { metaPage, cheminSport } from "@/lib/site-v2/seo";
 
-export const metadata: Metadata = { title: "Centre d'entraînement — Royal On Field" };
+export async function generateMetadata({ searchParams }: { searchParams: Promise<{ sport?: string }> }): Promise<Metadata> {
+  const sport = sportDe((await searchParams).sport);
+  const baseball = sport === "baseball";
+  return metaPage({
+    titre: "Centre d'entraînement de Repentigny — Royal On Field",
+    description: "Le centre d'entraînement privé de Royal On Field à Repentigny : cages de frappe, lanceurs automatiques et surface d'entraînement dédiée.",
+    chemin: cheminSport("/centre-entrainement", sport),
+    sport,
+  });
+}
 
 export default async function CentrePage({ searchParams }: { searchParams: Promise<{ sport?: string }> }) {
   const sport = sportDe((await searchParams).sport);
@@ -18,7 +28,7 @@ export default async function CentrePage({ searchParams }: { searchParams: Promi
           <Link className="retour" href={accueilHref(sport)}>
             ← Accueil {c.mot.toLowerCase()}
           </Link>
-          <div className="kicker">Royal {c.mot} On Field · Repentigny, QC</div>
+          <div className="kicker">Royal On Field {c.mot} · Repentigny, QC</div>
           <h1>{CENTRE.titre}</h1>
           <p className="lead">{CENTRE.intro}</p>
         </div>

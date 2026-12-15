@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Cadre } from "@/components/site-v2/Cadre";
+import { DonneesStructurees } from "@/components/site-v2/DonneesStructurees";
+import { metaPage, organisationJsonLd } from "@/lib/site-v2/seo";
 import { Bannieres } from "@/components/site-v2/Bannieres";
 import { ReseauxSociaux } from "@/components/site-v2/ReseauxSociaux";
 import { chargerEquipesPubliques } from "@/lib/site-v2/equipes";
@@ -12,7 +14,15 @@ export const dynamic = "force-dynamic";
 /** Le titre suit le volet affiché : « Softball élite » ou « Baseball élite » (le volet baseball ne doit pas se présenter comme du softball). */
 export async function generateMetadata({ searchParams }: { searchParams: Promise<{ sport?: string }> }): Promise<Metadata> {
   const sport = sportDe((await searchParams).sport);
-  return { title: { absolute: `Royal On Field — ${sport === "baseball" ? "Baseball" : "Softball"} élite au Québec` } };
+  const baseball = sport === "baseball";
+  return metaPage({
+    titre: `Royal On Field — ${baseball ? "Baseball" : "Softball"} élite au Québec`,
+    description: baseball
+      ? "Programme élite de baseball à Repentigny : équipes de 8U à Prep School, champions provinciaux Petite Ligue Québec, engagements collégiaux et parcours vers les programmes universitaires."
+      : "Programme élite de softball féminin à Repentigny : équipes de 10U à Varsity, championnes canadiennes, tournois aux États-Unis et engagements universitaires.",
+    chemin: baseball ? "/baseball" : "/softball",
+    sport,
+  });
 }
 
 const Icone = ({ children }: { children: React.ReactNode }) => (
@@ -64,6 +74,7 @@ export default async function SiteV2({ searchParams }: { searchParams: Promise<{
 
   return (
     <Cadre sport={sport} accueil provisoire={source === "provisoire"}>
+        <DonneesStructurees data={organisationJsonLd()} />
         {/* HERO */}
         <section className="hero">
           <div className="photo">
@@ -151,9 +162,9 @@ export default async function SiteV2({ searchParams }: { searchParams: Promise<{
           <div className="wrap">
             <div className="head">
               <h2>
-                {c.mot} <em>Équipes</em>
+                Nos équipes <em>de {c.mot.toLowerCase()}</em>
               </h2>
-              <Link className="more" href="/inscription">Joindre le programme →</Link>
+              <Link className="more" href={`/joindre?sport=${sport}`}>Joindre le programme →</Link>
             </div>
             {equipes.length > 0 ? (
               <>

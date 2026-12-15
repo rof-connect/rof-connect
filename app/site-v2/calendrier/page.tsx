@@ -4,10 +4,20 @@ import Link from "next/link";
 import { Cadre } from "@/components/site-v2/Cadre";
 import { CalendrierGameChanger } from "@/components/site-v2/CalendrierGameChanger";
 import { CONTENU, sportDe } from "@/lib/site-v2/donnees";
+import { metaPage, cheminSport } from "@/lib/site-v2/seo";
 import { chargerEquipesPubliques } from "@/lib/site-v2/equipes";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Calendrier des équipes — Royal On Field" };
+export async function generateMetadata({ searchParams }: { searchParams: Promise<{ sport?: string }> }): Promise<Metadata> {
+  const sport = sportDe((await searchParams).sport);
+  const baseball = sport === "baseball";
+  return metaPage({
+    titre: `Calendrier ${baseball ? "baseball" : "softball"} 2027 — Royal On Field`,
+    description: `Tournois, matchs et résultats des équipes de ${baseball ? "baseball" : "softball"} de Royal On Field, mis à jour par GameChanger.`,
+    chemin: cheminSport("/calendrier", sport),
+    sport,
+  });
+}
 
 /**
  * Calendrier de toutes les équipes. Chaque équipe affiche son calendrier GameChanger intégré.
@@ -26,7 +36,7 @@ export default async function CalendrierPage({ searchParams }: { searchParams: P
           <Link className="retour" href={accueilHref(sport)}>
             ← Accueil {c.mot.toLowerCase()}
           </Link>
-          <div className="kicker">Royal {c.mot} On Field · Saison {c.saison.replace("Saison ", "")}</div>
+          <div className="kicker">Royal On Field {c.mot} · Saison {c.saison.replace("Saison ", "")}</div>
           <h1>Calendrier</h1>
           <p className="lead">Matchs, résultats et horaires de chaque équipe, mis à jour par GameChanger.</p>
         </div>

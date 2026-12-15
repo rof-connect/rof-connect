@@ -6,15 +6,25 @@ import { Cadre } from "@/components/site-v2/Cadre";
 import { CalendrierGameChanger } from "@/components/site-v2/CalendrierGameChanger";
 import { CONTENU, engagementDe } from "@/lib/site-v2/donnees";
 import { chargerRoster } from "@/lib/site-v2/roster";
+import { chargerEntraineurs } from "@/lib/site-v2/personnel";
+import { DonneesStructurees } from "@/components/site-v2/DonneesStructurees";
+import { equipeJsonLd, metaPage } from "@/lib/site-v2/seo";
 
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const r = await chargerRoster((await params).id);
-  return { title: r ? `${r.nom} — ${CONTENU[r.sport].mot} · Royal On Field` : "Équipe — Royal On Field" };
+  if (!r) return { title: "Équipe — Royal On Field" };
+  const mot = CONTENU[r.sport].mot;
+  return metaPage({
+    titre: `Royal On Field ${r.nom} — ${mot}, saison ${r.saison}`,
+    description: `${r.nom}, équipe de ${mot.toLowerCase()} de Royal On Field à Repentigny, saison ${r.saison}${r.categorie ? ` · ${r.categorie}` : ""}. Entraîneurs, calendrier des matchs et demande d'évaluation.`,
+    chemin: `/equipes/${r.id}`,
+    sport: r.sport,
+  });
 }
 
-export default async function RosterPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ apercu?: string }> }) {
+export default async function EquipePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ apercu?: string }> }) {
   const { id } = await params;
   const { apercu } = await searchParams;
   const r = await chargerRoster(id, apercu === "1");
@@ -22,16 +32,18 @@ export default async function RosterPage({ params, searchParams }: { params: Pro
 
   const c = CONTENU[r.sport];
   const f = r.sport === "softball";
+  const entraineurs = (await chargerEntraineurs(r.sport)).filter((e) => e.equipes.includes(r.nom)).map((e) => e.nom);
   const mot = f ? "joueuse" : "joueur";
 
   return (
     <Cadre sport={r.sport} provisoire={r.provisoire}>
+      <DonneesStructurees data={equipeJsonLd({ nom: r.nom, sport: r.sport, chemin: `/equipes/${r.id}`, saison: r.saison })} />
       <section className="roster-hero">
         <div className="wrap">
           <Link className="retour" href={`${accueilHref(r.sport)}#equipes`}>
             ← Toutes les équipes {c.mot.toLowerCase()}
           </Link>
-          <div className="kicker">Royal {c.mot} On Field · Saison {r.saison}</div>
+          <div className="kicker">Royal On Field {c.mot} · Saison {r.saison}</div>
           <h1>{r.nom}</h1>
           {r.categorie && (
             <span className="team-tags team-tags-hero">
@@ -52,7 +64,21 @@ export default async function RosterPage({ params, searchParams }: { params: Pro
               <dt>Sport</dt>
               <dd>{c.mot}</dd>
             </div>
+            {entraineurs.length > 0 && (
+              <div>
+                <dt>{entraineurs.length > 1 ? "Entraîneurs" : "Entraîneur"}</dt>
+                <dd>{entraineurs.join(" · ")}</dd>
+              </div>
+            )}
           </dl>
+          <div className="roster-cta">
+            <Link className="btn solid" href={`/joindre?sport=${r.sport}#evaluation`}>
+              Demander une évaluation
+            </Link>
+            <Link className="btn ghost" href={`/joindre?sport=${r.sport}#categorie`}>
+              Vérifier ma catégorie
+            </Link>
+          </div>
         </div>
       </section>
 
@@ -61,20 +87,20 @@ export default async function RosterPage({ params, searchParams }: { params: Pro
         <div className="wrap">
           <div className="head">
             <h2>
-              Roster
+              Alignement
               <br />
               <em>{r.saison}</em>
             </h2>
-            <Link className="more" href="/inscription">Joindre le programme →</Link>
+            <Link className="more" href={`/joindre?sport=${r.sport}#evaluation`}>Demander une évaluation →</Link>
           </div>
 
           {!r.afficher ? (
             <div className="empty-clair">
-              <h3>Le roster n&apos;est pas publié.</h3>
+              <h3>L&apos;alignement n&apos;est pas publié.</h3>
               <p>La liste des {mot}s de cette équipe n&apos;est pas affichée publiquement.</p>
             </div>
           ) : r.joueuses.length > 0 ? (
-            <div className="roster" role="table" aria-label={`Roster ${r.nom}`}>
+            <div className="roster" role="table" aria-label={`Alignement ${r.nom}`}>
               <div className="roster-row roster-th" role="row">
                 <span role="columnheader" className="c-no">N°</span>
                 <span role="columnheader" className="c-photo">
@@ -133,7 +159,7 @@ export default async function RosterPage({ params, searchParams }: { params: Pro
             </div>
           ) : (
             <div className="empty-clair">
-              <h3>Le roster sera publié bientôt.</h3>
+              <h3>L&apos;alignement sera publié bientôt.</h3>
               <p>
                 {f
                   ? "Les joueuses de l'équipe apparaîtront ici dès qu'elles auront été acceptées par la Direction."

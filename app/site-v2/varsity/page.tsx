@@ -4,8 +4,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Cadre } from "@/components/site-v2/Cadre";
 import { CONTENU, LOGOS_VARSITY } from "@/lib/site-v2/donnees";
+import { metaPage } from "@/lib/site-v2/seo";
 
-export const metadata: Metadata = { title: "Royal On Field Varsity/JV — Automne 2027" };
+export const metadata: Metadata = metaPage({
+  titre: "Royal On Field Varsity/JV — Automne 2027",
+  description: "Le niveau vitrine du softball Royal On Field : tournois aux États-Unis, préparation physique et exposition aux recruteurs universitaires.",
+  chemin: "/varsity",
+  sport: "softball",
+});
 
 export default function VarsityPage() {
   const v = CONTENU.softball.aVenir;
@@ -18,7 +24,7 @@ export default function VarsityPage() {
           <Link className="retour" href="/softball#equipes">
             ← Toutes les équipes softball
           </Link>
-          <div className="kicker">Royal Softball On Field · {v.sous}</div>
+          <div className="kicker">Royal On Field Softball · {v.sous}</div>
           <h1>{v.titre}</h1>
           <span className="team-tags team-tags-hero">
             <span className="team-tag">{v.etiquette}</span>

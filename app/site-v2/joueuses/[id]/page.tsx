@@ -57,10 +57,10 @@ export default async function ProfilJoueuse({ params }: { params: Promise<{ id: 
           </div>
           <div>
             <Link className="retour" href={`/equipes/${e.id}`}>
-              ← Roster {e.nom}
+              ← Alignement {e.nom}
             </Link>
             <div className="kicker">
-              Royal {c.mot} On Field · {e.nom} · Saison {e.saison}
+              Royal On Field {c.mot} · {e.nom} · Saison {e.saison}
             </div>
             <h1>
               {j.numero && <span className="profil-no">#{j.numero}</span>} {j.nom}

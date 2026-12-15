@@ -1,0 +1,33 @@
+/* Page « For college coaches » (anglais). */
+.v2 .cc-mist{background:var(--mist)}
+.v2 .cc-groupe{margin-top:32px}
+.v2 .cc-groupe h3{font-family:var(--display);font-size:34px;line-height:1;color:var(--royal-deep);margin-bottom:16px;letter-spacing:.02em}
+.v2 .cc-liste{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px}
+.v2 .cc-liste li{display:flex;gap:16px;align-items:center;border-top:3px solid var(--mark);padding-top:14px}
+.v2 .cc-liste img{width:84px;height:104px;object-fit:cover;object-position:50% 20%;flex:none}
+.v2 .cc-liste strong{display:block;font-size:18px;color:var(--royal-deep)}
+.v2 .cc-liste span{display:block;font-weight:700;color:var(--royal)}
+.v2 .cc-liste small{display:block;font-size:14px;color:#4A5570;margin-top:2px}
+.v2 .cc-note{margin-top:28px;font-size:15px;color:#2D3858}
+.v2 .cc-note a{color:var(--royal);font-weight:700;text-decoration:underline}
+.v2 .cc-texte{max-width:640px;font-size:17px;line-height:1.6;color:#2D3858;margin-bottom:20px}
+.v2 .cc-texte.cc-clair{color:#C9D4EE}
+.v2 .cc-logos{list-style:none;display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;margin:8px 0 32px}
+.v2 .cc-logos li{display:flex;align-items:center;justify-content:center;height:64px;padding:8px 16px;background:#fff}
+.v2 .cc-logos img{max-height:48px;width:auto;object-fit:contain}
+.v2 .cc-calendrier{list-style:none;border-top:2px solid var(--royal)}
+.v2 .cc-calendrier li{display:grid;grid-template-columns:130px 1fr 1fr;gap:16px;padding:14px 0;border-bottom:1px solid var(--line);font-size:16px}
+.v2 .cc-calendrier .d b{color:var(--royal);text-transform:uppercase;letter-spacing:.08em;font-size:13px}
+.v2 .cc-calendrier .t{font-weight:700;color:var(--royal-deep)}
+.v2 .cc-calendrier .l{color:#4A5570}
+.v2 .cc-direction{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:20px}
+.v2 .cc-direction li{border-top:3px solid var(--mark);padding-top:12px}
+.v2 .cc-direction strong{display:block;font-size:18px;color:var(--royal-deep)}
+.v2 .cc-direction span{color:#4A5570}
+.v2 .cc-coachs{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px 20px}
+.v2 .cc-coachs li{padding:10px 0;border-bottom:1px solid var(--line)}
+.v2 .cc-coachs strong{display:block;color:var(--royal-deep)}
+.v2 .cc-coachs span{font-size:14px;color:#4A5570}
+@media (max-width:640px){
+  .v2 .cc-calendrier li{grid-template-columns:1fr;gap:2px}
+}

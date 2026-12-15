@@ -72,7 +72,7 @@ export function Organisation({ sport, entraineurs }: { sport: Sport; entraineurs
           </div>
           <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
             <a className="btn solid" href="mailto:royal@lentrepotdubaseball.com">royal@lentrepotdubaseball.com</a>
-            <Link className="btn ghost" href="/inscription">Joindre le programme</Link>
+            <Link className="btn ghost" href={`/joindre?sport=${sport}`}>Joindre le programme</Link>
           </div>
         </div>
       </div>

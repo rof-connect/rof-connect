@@ -83,6 +83,7 @@ export function Cadre({ sport, provisoire, accueil, children }: { sport: Sport; 
               <Link href={`/centre-entrainement?sport=${sport}`}>Centre d&apos;entraînement</Link>
               <Link href={`/organisation?sport=${sport}`}>Organisation</Link>
               <Link href="/connexion">ROF Connect</Link>
+              <Link href="/coaches" lang="en">For college coaches</Link>
             </div>
             <div>
               <h5>Contact</h5>

@@ -80,9 +80,9 @@ export const dictionnaires = {
             { groupe: "9/10U", etapes: ["ECTBL", "Tournoi", "Championnat Provincial"] },
             {
               groupe: "11/12U",
-              etapes: ["ECTBL", "Tournoi", "Championnat Provincial", "Championnat Canadien", "World Series — Williamsport"],
+              etapes: ["ECTBL", "Tournoi", "Championnat provincial", "Championnat canadien", "World Series — Williamsport"],
             },
-            { groupe: "13U", etapes: ["ECTBL", "Championnat Provincial", "Championnat Canadien", "World Series"] },
+            { groupe: "13U", etapes: ["ECTBL", "Championnat provincial", "Championnat canadien", "World Series"] },
           ],
         },
       ],
@@ -114,7 +114,7 @@ export const dictionnaires = {
         {
           annee: "2026",
           faits: [
-            { texte: "Champion canadien Softball — 12U · 14U · 16U", titre: true },
+            { texte: "Championnes canadiennes de softball — 12U · 14U · 16U", titre: true },
             { texte: "Participation à la World Series Softball — 12U · 14U · 16U", titre: false },
             { texte: "Champion de l'Est du Canada — Softball Canada", titre: true },
             { texte: "Champion Fastpitch Nation « Firecrackers » — 16U", titre: true },
@@ -123,14 +123,14 @@ export const dictionnaires = {
         {
           annee: "2025",
           faits: [
-            { texte: "Champion canadien Softball — 12U · 14U · 16U", titre: true },
+            { texte: "Championnes canadiennes de softball — 12U · 14U · 16U", titre: true },
             { texte: "Participation à la World Series Softball — 12U · 14U · 16U", titre: false },
           ],
         },
         {
           annee: "2024",
           faits: [
-            { texte: "Champion canadien Softball — 12U · 14U", titre: true },
+            { texte: "Championnes canadiennes de softball — 12U · 14U", titre: true },
             { texte: "Participation à la World Series Softball — 12U · 14U", titre: false },
           ],
         },

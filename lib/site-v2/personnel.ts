@@ -8,14 +8,14 @@ export type Entraineur = { nom: string; equipes: string[] };
 /** Direction affichée sur le site (nom et titre). Une même personne peut aussi figurer parmi les entraîneurs. */
 export const DIRECTION_SITE: { nom: string; role: string }[] = [
   { nom: "Nicholas Di Peco", role: "Directeur Excellence" },
-  { nom: "Eric Dostaler", role: "Directeur Administratif" },
+  { nom: "Éric Dostaler", role: "Directeur Administratif" },
   { nom: "François Martel", role: "Directeur Financier" },
   { nom: "Bryan Riley", role: "Directeur Adjoint Excellence" },
 ];
 
 /** Entraîneurs sans compte « entraîneur » dans ROF Connect (direction, ou pas encore de compte) : affichés sur le site. */
 const ENTRAINEURS_SANS_COMPTE: { nom: string; sport: Sport; equipes: string[] }[] = [
-  { nom: "Eric Dostaler", sport: "softball", equipes: ["16U Dostaler"] },
+  { nom: "Éric Dostaler", sport: "softball", equipes: ["16U Dostaler"] },
   { nom: "Bryan Riley", sport: "softball", equipes: ["14U Riley"] },
   { nom: "Olivier Bertrand", sport: "softball", equipes: ["16U Bertrand"] },
 ];

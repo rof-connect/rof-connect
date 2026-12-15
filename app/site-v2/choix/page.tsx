@@ -3,12 +3,15 @@ import Image from "next/image";
 import Link from "next/link";
 import { HERO, NIVEAUX, CONTENU, SPORTS } from "@/lib/site-v2/donnees";
 import { accueilHref } from "@/lib/site-v2/adresses";
+import { DonneesStructurees } from "@/components/site-v2/DonneesStructurees";
+import { metaPage, organisationJsonLd } from "@/lib/site-v2/seo";
 import "./choix.css";
 
-export const metadata: Metadata = {
-  title: { absolute: "Royal On Field — Baseball et softball élite au Québec" },
-  description: "Royal On Field, Repentigny : programmes élite de baseball et de softball. Choisis ton sport.",
-};
+export const metadata: Metadata = metaPage({
+  titre: "Royal On Field — Baseball et softball élite au Québec",
+  description: "Royal On Field, Repentigny : programmes élite de baseball (8U à Prep School) et de softball (10U à Varsity), avec parcours vers les collèges et universités. Choisis ton sport.",
+  chemin: "/",
+});
 
 /** Accueil de royalonfield.ca : la famille choisit d'abord son sport. */
 export default function ChoixSport() {
@@ -16,6 +19,7 @@ export default function ChoixSport() {
   const sports = [...SPORTS].sort((a) => (a === "baseball" ? -1 : 1));
   return (
     <div className="v2">
+      <DonneesStructurees data={organisationJsonLd()} />
       <main className="choix">
         <h1 className="choix-marque">
           <span className="choix-nom">

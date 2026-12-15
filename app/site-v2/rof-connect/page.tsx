@@ -4,11 +4,18 @@ import Link from "next/link";
 import { Cadre } from "@/components/site-v2/Cadre";
 import { TelephoneAccueil, TelephoneMessages, TelephoneProgramme } from "@/components/site-v2/Telephone";
 import { CONTENU, sportDe } from "@/lib/site-v2/donnees";
+import { metaPage, cheminSport } from "@/lib/site-v2/seo";
 
-export const metadata: Metadata = {
-  title: "ROF Connect — Royal On Field",
-  description: "ROF Connect : l'outil exclusif au programme Royal On Field pour mieux suivre chaque athlète, 12 mois par année.",
-};
+export async function generateMetadata({ searchParams }: { searchParams: Promise<{ sport?: string }> }): Promise<Metadata> {
+  const sport = sportDe((await searchParams).sport);
+  const baseball = sport === "baseball";
+  return metaPage({
+    titre: "ROF Connect — l'encadrement 12 mois par année | Royal On Field",
+    description: "ROF Connect : l'outil exclusif au programme Royal On Field pour mieux suivre chaque athlète, 12 mois par année : entraînements, présences, messages et parcours NCAA.",
+    chemin: cheminSport("/rof-connect", sport),
+    sport,
+  });
+}
 
 type Fonction = { t: string; d: string; icone: string };
 
@@ -83,7 +90,7 @@ export default async function RofConnectPage({ searchParams }: { searchParams: P
               </li>
               <li>
                 <b>Hors saison</b>
-                <span>Entraînements à distance, programme du jour, suivi des complétés</span>
+                <span>Entraînements à distance, programme du jour, suivi des entraînements réalisés</span>
               </li>
               <li>
                 <b>Toute l&apos;année</b>

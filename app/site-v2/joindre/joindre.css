@@ -1,0 +1,81 @@
+/* Page « Joindre le Royal » : étapes, calculateur de catégorie, demande d'évaluation. */
+.v2 .jr-autre{color:var(--accent);font-weight:700;white-space:nowrap}
+.v2 .jr-mist{background:var(--mist)}
+.v2 .jr-texte{max-width:520px;font-size:17px;line-height:1.6;color:#2D3858;margin-bottom:16px}
+.v2 .jr-texte.jr-clair{color:#C9D4EE;max-width:640px;margin-bottom:32px}
+.v2 .jr-deux{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:56px;align-items:start}
+
+/* Trois étapes en bande, sans cartes */
+.v2 .jr-etapes-bloc{padding:0!important;border-bottom:1px solid var(--line)}
+.v2 .jr-etapes{list-style:none;display:grid;grid-template-columns:repeat(3,1fr)}
+.v2 .jr-etapes li+li{border-left:1px solid var(--line)}
+.v2 .jr-etapes a{display:grid;grid-template-columns:auto 1fr;column-gap:16px;padding:28px 28px 28px 0;min-height:44px}
+.v2 .jr-etapes li+li a{padding-left:28px}
+.v2 .jr-n{grid-row:1/3;font-family:var(--display);font-size:64px;line-height:.8;color:var(--royal)}
+.v2 .jr-etapes strong{font-weight:800;font-size:16px;color:var(--royal-deep);align-self:end}
+.v2 .jr-etapes small{font-size:14px;line-height:1.4;color:#4A5570}
+.v2 .jr-etapes a:hover strong{text-decoration:underline;text-decoration-color:var(--mark);text-underline-offset:4px}
+
+/* Calculateur */
+.v2 .jr-calc{background:#fff;border:1px solid var(--line);border-top:4px solid var(--mark);padding:28px}
+.v2 .jr-sport{border:0;display:flex;gap:8px;margin-bottom:20px}
+.v2 .jr-sport legend{font-weight:800;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#4A5570;margin-bottom:8px}
+.v2 .jr-sport label{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border:2px solid var(--line);font-weight:700;cursor:pointer;color:var(--royal-deep)}
+.v2 .jr-sport label.on,.v2 .jr-sport label:has(input:checked){border-color:var(--royal);background:var(--royal);color:#fff}
+.v2 .jr-sport input{accent-color:var(--gold-soft)}
+.v2 .jr-champs{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.v2 .jr-calc label,.v2 .jr-form label{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:14px;color:var(--royal-deep)}
+.v2 .jr-sport label{flex-direction:row}
+.v2 .jr-calc select,.v2 .jr-form select,.v2 .jr-form input:not([type=radio]):not([type=checkbox]),.v2 .jr-form textarea{width:100%;min-height:48px;padding:10px 12px;border:2px solid var(--line);border-radius:4px;background:#fff;font:inherit;font-weight:500;color:var(--ink)}
+.v2 .jr-form textarea{min-height:96px;resize:vertical}
+.v2 .jr-calc select:focus-visible,.v2 .jr-form select:focus-visible,.v2 .jr-form input:focus-visible,.v2 .jr-form textarea:focus-visible{outline:2px solid var(--royal);outline-offset:1px;border-color:var(--royal)}
+.v2 .jr-fac{font-weight:500;color:#5C6885}
+.v2 .jr-resultat{margin-top:24px;padding-top:20px;border-top:1px solid var(--line);min-height:150px}
+.v2 .jr-vide{color:#4A5570;font-size:15px}
+.v2 .jr-cat-titre{font-weight:800;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#4A5570}
+.v2 .jr-cat{font-family:var(--display);font-size:clamp(88px,12vw,132px);line-height:.85;color:var(--royal-deep);margin:6px 0 10px}
+.v2 .jr-niveau{font-size:16px;line-height:1.55;color:#2D3858}
+.v2 .jr-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}
+.v2 .jr-note{margin-top:20px;font-size:13px;line-height:1.55;color:#5C6885}
+
+/* Parcours */
+.v2 .jr-parcours-liste{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:0;border-top:2px solid var(--accent)}
+.v2 .jr-parcours-liste li{padding:24px 24px 8px 0;display:flex;flex-direction:column;gap:8px}
+.v2 .jr-parcours-liste li+li{padding-left:24px;border-left:1px solid rgba(255,255,255,.18)}
+.v2 .jr-pn{font-family:var(--display);font-size:44px;line-height:.9;color:var(--accent)}
+.v2 .jr-parcours-liste h3{font-family:var(--display);font-size:30px;line-height:1;color:#fff;letter-spacing:.02em}
+.v2 .jr-parcours-liste p{font-size:15px;line-height:1.5;color:#C9D4EE}
+
+/* Formulaire */
+.v2 .jr-form{display:flex;flex-direction:column;gap:16px;background:#fff;border:1px solid var(--line);border-top:4px solid var(--mark);padding:28px}
+.v2 .jr-form .jr-sport{margin-bottom:0}
+.v2 .jr-consent{flex-direction:row!important;align-items:flex-start;gap:12px!important;font-weight:500!important;font-size:14px!important;line-height:1.5;color:#2D3858!important}
+.v2 .jr-consent input{width:22px!important;height:22px;min-height:0!important;margin-top:2px;flex:none;accent-color:var(--royal)}
+.v2 .jr-consent a{color:var(--royal);text-decoration:underline}
+.v2 .jr-erreur{color:#9B1C1C;font-weight:700;font-size:14px}
+.v2 .jr-form .btn{align-self:flex-start;border:0;cursor:pointer}
+.v2 .jr-form .btn:disabled{opacity:.6;cursor:wait}
+.v2 .jr-merci{background:#fff;border:1px solid var(--line);border-top:4px solid var(--mark);padding:40px 28px}
+.v2 .jr-merci h3{font-family:var(--display);font-size:56px;line-height:.9;color:var(--royal-deep);margin-bottom:8px}
+.v2 .jr-merci p{font-size:17px;line-height:1.55;color:#2D3858}
+.v2 .jr-infolettre{margin-top:28px;padding-top:24px;border-top:1px solid var(--line);max-width:520px}
+.v2 .jr-infolettre h5{color:var(--royal-deep);font-size:13px;letter-spacing:.16em;text-transform:uppercase;margin-bottom:8px}
+.v2 .jr-infolettre label,.v2 .jr-infolettre p{color:#2D3858}
+.v2 .jr-infolettre input[type=email]{min-height:48px;border:2px solid var(--line);padding:0 12px;font:inherit}
+
+@media (max-width:860px){
+  .v2 .jr-deux{grid-template-columns:1fr;gap:28px}
+  .v2 .jr-etapes{grid-template-columns:1fr}
+  .v2 .jr-etapes li+li{border-left:0;border-top:1px solid var(--line)}
+  .v2 .jr-etapes a,.v2 .jr-etapes li+li a{padding:20px 0}
+  .v2 .jr-parcours-liste{grid-template-columns:1fr 1fr}
+  .v2 .jr-parcours-liste li:nth-child(3){padding-left:0;border-left:0}
+  .v2 .jr-champs{grid-template-columns:1fr}
+  .v2 .jr-calc,.v2 .jr-form{padding:20px}
+}
+@media (max-width:520px){
+  .v2 .jr-parcours-liste{grid-template-columns:1fr}
+  .v2 .jr-parcours-liste li,.v2 .jr-parcours-liste li+li{padding:20px 0;border-left:0}
+  .v2 .jr-parcours-liste li+li{border-top:1px solid rgba(255,255,255,.18)}
+  .v2 .jr-sport{flex-wrap:wrap}
+}
