@@ -85,7 +85,7 @@ export default async function LigueLayout({ children, params }: { children: Reac
             <a href={`mailto:${MAIL}`}>{MAIL}</a>
             <br />
             <br />
-            <Link href="/">{d.pied.retour}</Link>
+            <Link href="/softball">{d.pied.retour}</Link>
           </div>
         </div>
       </footer>

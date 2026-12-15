@@ -71,7 +71,7 @@ export function Cadre({ sport, provisoire, accueil, children }: { sport: Sport; 
             </div>
             <div>
               <h5>Programmes</h5>
-              <Link href="/site-v2">Softball</Link>
+              <Link href="/softball">Softball</Link>
               <Link href="/baseball">Baseball</Link>
               <a href={`${base}#recrutement`}>Le parcours Royal</a>
             </div>

@@ -7,6 +7,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const pages = [
     "/",
     "/baseball",
+    "/softball",
     "/organisation",
     "/centre-entrainement",
     "/calendrier",

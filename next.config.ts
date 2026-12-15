@@ -4,14 +4,15 @@ const nextConfig: NextConfig = {
   // pdfkit lit ses polices (.afm) dans node_modules : il ne doit pas être empaqueté.
   serverExternalPackages: ["pdfkit"],
   // Adresse principale : royalonfield.ca (le .com et les www y redirigent).
-  // Accueil de royalonfield.ca : le nouveau site public (l'adresse reste royalonfield.ca/). La connexion à ROF Connect reste sur /connexion ;
+  // Accueil de royalonfield.ca : le choix du sport (l'adresse reste royalonfield.ca/), puis /baseball ou /softball. La connexion à ROF Connect reste sur /connexion ;
   // rof-connect.vercel.app/ garde la page de connexion. Pour revenir en arrière : retirer ce bloc.
   async rewrites() {
     return {
       beforeFiles: [
-        { source: "/", has: [{ type: "host", value: "royalonfield.ca" }], destination: "/site-v2" },
+        { source: "/", has: [{ type: "host", value: "royalonfield.ca" }], destination: "/site-v2/choix" },
         // Adresses finales du site public (les pages vivent dans app/site-v2).
         { source: "/baseball", destination: "/site-v2?sport=baseball" },
+        { source: "/softball", destination: "/site-v2" },
         { source: "/equipes/:id", destination: "/site-v2/equipes/:id" },
         { source: "/varsity", destination: "/site-v2/varsity" },
         { source: "/centre-entrainement", destination: "/site-v2/centre-entrainement" },
@@ -31,6 +32,9 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      // Anciens liens « /?sport=… » → la page du sport.
+      { source: "/", has: [{ type: "host", value: "royalonfield.ca" }, { type: "query", key: "sport", value: "baseball" }], destination: "/baseball", permanent: false },
+      { source: "/", has: [{ type: "host", value: "royalonfield.ca" }, { type: "query", key: "sport", value: "softball" }], destination: "/softball", permanent: false },
       // Portail CA (app indépendante, portail-ca.vercel.app) : royalonfield.ca/ca y mène directement. Temporaire (307) pour pouvoir changer la cible.
       { source: "/ca", destination: "https://portail-ca.vercel.app/ca", permanent: false },
       { source: "/ca/:path*", destination: "https://portail-ca.vercel.app/ca/:path*", permanent: false },
@@ -39,7 +43,7 @@ const nextConfig: NextConfig = {
       { source: "/:path*", has: [{ type: "host", value: "www.royalonfield.ca" }], destination: "https://royalonfield.ca/:path*", permanent: true },
       // Le nouveau site public remplace l'ancienne page /programme (redirection temporaire : l'ancienne page reste dans le code, pour revenir en arrière il suffit de retirer cette ligne).
       { source: "/programme", has: [{ type: "host", value: "royalonfield.ca" }], destination: "/", permanent: false },
-      { source: "/programme", destination: "/site-v2", permanent: false },
+      { source: "/programme", destination: "/softball", permanent: false },
       // Anciennes adresses /site-v2/… → adresses finales (308). L'accueil /site-v2 est redirigé dans proxy.ts (pour retirer ?sport=).
       { source: "/site-v2/equipes/:id", destination: "/equipes/:id", permanent: true },
       { source: "/site-v2/varsity", destination: "/varsity", permanent: true },
