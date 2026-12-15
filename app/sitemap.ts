@@ -26,6 +26,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/lfjmq/en/register",
     "/inscription",
     "/parcours",
+    "/confidentialite",
   ];
   return pages.map((p) => ({ url: SITE + p }));
 }

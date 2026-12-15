@@ -95,6 +95,10 @@ export function Cadre({ sport, provisoire, accueil, children }: { sport: Sport; 
           <div className="bottom">
             <span>
               © 2026 Royal On Field ·{" "}
+              <Link href="/confidentialite" style={{ display: "inline", color: "inherit", fontSize: "inherit", padding: 0, minHeight: 0, textDecoration: "underline" }}>
+                Confidentialité
+              </Link>{" "}
+              ·{" "}
               <a href="https://portail-ca.vercel.app" style={{ display: "inline", color: "inherit", opacity: 0.6, fontSize: "inherit", padding: 0, minHeight: 0 }}>
                 Portail CA
               </a>

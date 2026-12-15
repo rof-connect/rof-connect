@@ -105,6 +105,7 @@ export function FormInscription({
             <input type="checkbox" name="photo_consent" className="mt-0.5" />
             <span>{i.consentement}</span>
           </label>
+          <LienPolitique />
 
           <button
             type="submit"
@@ -121,6 +122,7 @@ export function FormInscription({
           <Champ label={i.courrielEntraineur} name="email" type="email" required placeholder="entraineur@courriel.com" />
           <Champ label={i.motDePasse} name="password" type="password" required minLength={8} />
 
+          <LienPolitique />
           <button
             type="submit"
             className="mt-3 w-full rounded-xl bg-rof-poudre py-3 font-condensed text-lg font-bold uppercase tracking-wider text-rof-noir"
@@ -130,6 +132,16 @@ export function FormInscription({
         </form>
       )}
     </div>
+  );
+}
+
+function LienPolitique() {
+  return (
+    <p className="text-xs text-rof-gris">
+      <a href="/confidentialite" target="_blank" rel="noopener" className="underline">
+        Politique de confidentialité · Privacy Policy
+      </a>
+    </p>
   );
 }
 

@@ -177,7 +177,7 @@ export function QuestionnaireParcours({ membre = false, sport = 'softball', init
                     <dt>Saisons</dt><dd><b>{plage(o.worst, o.best)} sur 5</b></dd>
                     <dt>Marge</dt><dd>{margeTexte(o)}</dd>
                     <dt>Signature</dt><dd>Ouvre en {o.signature}</dd>
-                    <dt>Contacts D2</dt><dd>{ouverture(o.d2, now)}</dd>
+                    <dt>Rencontres D2</dt><dd>{ouverture(o.d2, now)}</dd>
                     <dt>Contacts D1</dt><dd>{ouverture(o.d1, now)}</dd>
                     {o.sram && (<><dt>Demande SRAM</dt><dd>{o.sram} <i className="qp-note">(à confirmer)</i></dd></>)}
                   </dl>
@@ -194,7 +194,7 @@ export function QuestionnaireParcours({ membre = false, sport = 'softball', init
                 ...r.parcours.map((o) => [o.k, o.k + ' · ' + o.n, 'Arrivée au NCAA : automne ' + o.entree] as string[]),
                 ['', 'Pas encore décidé', "Le bilan présente les premières étapes; tu choisiras plus tard."]]} />
             </section>
-            <p className="qp-note">D3, NAIA et NJCAA : contacts permis en tout temps. Grande fenêtre de contact d'été : du 12 juin au 31 juillet. Ces indications servent à la discussion et ne remplacent pas le plan individuel.</p>
+            <p className="qp-note">D3, NAIA et NJCAA : contacts permis en tout temps. En D2, les messages et les appels le sont aussi; la date indiquée vise les rencontres en personne. Les dates sont indicatives : le NCAA ne précise pas à quelle année « junior » correspond un parcours québécois prolongé. Grande fenêtre de contact d'été : du 12 juin au 31 juillet. Ces indications servent à la discussion et ne remplacent pas le plan individuel.</p>
           </div>
         )}
         {!r && <p className="qp-note">Entrez la date de naissance et l'année de fin du secondaire pour voir les parcours.</p>}
@@ -213,6 +213,7 @@ export function QuestionnaireParcours({ membre = false, sport = 'softball', init
                 <span>Je suis le parent ou le tuteur {v.du}, ou j'ai son autorisation. J'accepte que Royal On Field conserve ces renseignements pour préparer la rencontre et m'envoyer le bilan par courriel. Je peux demander leur accès ou leur retrait en tout temps.</span>
               </label></div>
           </div>
+          <p className="qp-note" style={{ marginTop: 10 }}><a href="/confidentialite" target="_blank" rel="noopener" style={{ color: 'inherit', textDecoration: 'underline' }}>Politique de confidentialité</a></p>
           <div style={{ marginTop: 14 }}>
             <button className="qp-btn" type="submit" disabled={!pret || etat.statut === 'envoi'}>{etat.statut === 'envoi' ? 'Envoi en cours…' : 'Recevoir le bilan par courriel'}</button>
             {!pret && <p className="qp-note" style={{ marginTop: 8 }}>Pour envoyer : date de naissance, année de fin du secondaire, nom {v.du}, courriel du parent et consentement.</p>}
