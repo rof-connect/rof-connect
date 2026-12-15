@@ -8,7 +8,7 @@ import { affiliationsDe, CONTENU, SPORTS, type Sport } from "@/lib/site-v2/donne
 import { liensUtilitaires } from "@/lib/site-v2/menu";
 
 /** Cadre commun du site public : barre utilitaire, en-tête, pied de page et symboles SVG. */
-export function Cadre({ sport, provisoire, accueil, children }: { sport: Sport; provisoire?: boolean; accueil?: boolean; children: React.ReactNode }) {
+export function Cadre({ sport, provisoire, accueil, langue = "fr", children }: { sport: Sport; provisoire?: boolean; accueil?: boolean; langue?: "fr" | "en"; children: React.ReactNode }) {
   // Sur l'accueil, les ancres restent locales ; ailleurs (roster), elles reviennent à l'accueil du sport.
   const base = accueil ? "" : accueilHref(sport);
   return (
@@ -36,11 +36,11 @@ export function Cadre({ sport, provisoire, accueil, children }: { sport: Sport; 
       <div className="util">
         <div className="wrap">
           <div className="links">
-            {liensUtilitaires(sport).map((l) => (
-              <Link key={l.label} href={l.href}>{l.label}</Link>
+            {liensUtilitaires(sport, langue).map((l) => (
+              <Link key={l.label} href={l.href} lang={l.lang}>{l.label}</Link>
             ))}
           </div>
-          <div className="sport-switch" role="group" aria-label="Choisir le sport">
+          <div className="sport-switch" role="group" aria-label={langue === "en" ? "Choose sport" : "Choisir le sport"}>
             {SPORTS.map((s) => (
               <Link key={s} href={accueilHref(s)} scroll={false} className={s === sport ? "on" : ""} aria-current={s === sport ? "true" : undefined}>
                 {CONTENU[s].mot}
@@ -50,7 +50,7 @@ export function Cadre({ sport, provisoire, accueil, children }: { sport: Sport; 
         </div>
       </div>
 
-      <Entete sport={sport} base={base} />
+      <Entete sport={sport} base={base} langue={langue} />
       {accueil && <InscriptionInfolettre key={sport} sport={sport} />}
 
       <main id="top">{children}</main>

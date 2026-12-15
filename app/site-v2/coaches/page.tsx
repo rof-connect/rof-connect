@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Cadre } from "@/components/site-v2/Cadre";
+import { CarteVoyages } from "@/components/site-v2/CarteVoyages";
 import { CONTENU, FIELDLEVEL, LOGOS_VARSITY, SPORTS, type Sport } from "@/lib/site-v2/donnees";
 import { DIRECTION_SITE, chargerEntraineurs } from "@/lib/site-v2/personnel";
 import { metaPage } from "@/lib/site-v2/seo";
@@ -56,7 +57,7 @@ export default async function CoachesPage() {
   const tournois = CONTENU.softball.calendrier;
 
   return (
-    <Cadre sport="softball">
+    <Cadre sport="softball" langue="en">
       <div lang="en">
         <section className="roster-hero">
           <div className="wrap">
@@ -119,6 +120,7 @@ export default async function CoachesPage() {
                 </li>
               ))}
             </ul>
+            <CarteVoyages langue="en" />
             <ul className="cc-calendrier">
               {tournois.map((e) => (
                 <li key={e.t}>

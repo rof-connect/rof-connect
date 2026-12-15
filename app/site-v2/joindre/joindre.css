@@ -79,3 +79,9 @@
   .v2 .jr-parcours-liste li+li{border-top:1px solid rgba(255,255,255,.18)}
   .v2 .jr-sport{flex-wrap:wrap}
 }
+
+.v2 .jr-info-bloc .jr-infolettre{margin:0;padding:0;border:0;max-width:520px}
+.v2 .jr-dispos{list-style:none;display:grid;gap:8px}
+.v2 .jr-dispos li{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:12px;align-items:center;padding:12px 16px;background:#fff;border:1px solid var(--line);border-left:5px solid var(--mark)}
+.v2 .jr-dispos .recrut-ouvert{border-left-color:#2E9E6B}.v2 .jr-dispos .recrut-limite{border-left-color:#D98A1E}.v2 .jr-dispos .recrut-complet{border-left-color:#C8454F}
+@media (max-width:700px){.v2 .jr-dispos li{grid-template-columns:1fr}}

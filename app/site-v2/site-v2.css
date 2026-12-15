@@ -604,6 +604,8 @@ html:has(.v2){scroll-behavior:smooth}
 .v2 .btn.btn-horaire{font-size:15px;padding:16px 30px;letter-spacing:.1em;box-shadow:0 0 0 3px rgba(255,255,255,.12)}
 /* Tournois sur la page Calendrier */
 .v2 .cal-tournois{margin-bottom:34px}
+.v2 .cal-carte{margin-bottom:44px}
+.v2 .cal-carte h2{font-family:var(--display);font-size:clamp(32px,4vw,44px);font-weight:400;color:var(--royal-deep);line-height:1}
 .v2 .cal-tournois h2{font-family:var(--display);font-size:clamp(32px,4vw,44px);font-weight:400;color:var(--royal-deep);line-height:1}
 .v2 .cal-note-clair{font-size:14px;color:#5A6680;margin:8px 0 16px}
 .v2 .cal-tournois ul{list-style:none;display:grid;gap:8px}
@@ -946,3 +948,12 @@ html:has(.v2){scroll-behavior:smooth}
 
 /* Fiche d'équipe : boutons d'action sous les chiffres */
 .v2 .roster-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+
+/* Fiche d'équipe : voyages 2027 et disponibilités de recrutement */
+.v2 .equipe-voyages{list-style:none;display:grid;gap:8px}
+.v2 .equipe-voyages li{display:grid;grid-template-columns:150px 1.4fr 1fr;gap:12px;align-items:center;border:1px solid var(--line);border-left:5px solid var(--mark);padding:12px 16px;background:#fff}
+.v2 .equipe-voyages .q{font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--royal)}
+.v2 .equipe-voyages .l{color:#5A6680;font-size:15px}
+@media (max-width:700px){.v2 .equipe-voyages li{grid-template-columns:1fr;gap:2px}}
+.v2 .recrut-statut{display:inline-flex;gap:6px;align-items:center;margin-top:14px;padding:8px 14px;border-left:5px solid var(--accent);background:rgba(255,255,255,.1);font-size:15px}
+.v2 .recrut-ouvert{border-color:#4CC38A}.v2 .recrut-limite{border-color:#F2A93B}.v2 .recrut-complet{border-color:#E5646E}

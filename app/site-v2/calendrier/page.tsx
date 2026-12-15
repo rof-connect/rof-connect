@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Cadre } from "@/components/site-v2/Cadre";
 import { CalendrierGameChanger } from "@/components/site-v2/CalendrierGameChanger";
+import { CarteVoyages } from "@/components/site-v2/CarteVoyages";
 import { CONTENU, sportDe } from "@/lib/site-v2/donnees";
 import { metaPage, cheminSport } from "@/lib/site-v2/seo";
 import { chargerEquipesPubliques } from "@/lib/site-v2/equipes";
@@ -44,6 +45,14 @@ export default async function CalendrierPage({ searchParams }: { searchParams: P
 
       <section className="block" style={{ paddingTop: 40 }}>
         <div className="wrap">
+          {sport === "softball" && (
+            <div className="cal-carte">
+              <h2>Où le Royal voyage en 2027</h2>
+              <p className="cal-note-clair">Voyages de printemps et tournois américains de la saison 2027. Prévisionnel : les mois et les équipes peuvent changer.</p>
+              <CarteVoyages langue="fr" />
+            </div>
+          )}
+
           {c.calendrier.length > 0 && (
             <div className="cal-tournois">
               <h2>Tournois et événements</h2>

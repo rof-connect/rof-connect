@@ -63,6 +63,11 @@ export async function chargerEntraineurs(sport: Sport): Promise<Entraineur[]> {
     }
   }
 
-  ENTRAINEURS_SANS_COMPTE.filter((e) => e.sport === sport).forEach((e) => resultat.push({ nom: e.nom, equipes: e.equipes }));
+  // Un entraîneur déjà listé (compte ROF Connect) n'est pas ajouté une seconde fois : ses équipes sont fusionnées.
+  ENTRAINEURS_SANS_COMPTE.filter((e) => e.sport === sport).forEach((e) => {
+    const deja = resultat.find((r) => r.nom.localeCompare(e.nom, "fr", { sensitivity: "base" }) === 0);
+    if (deja) deja.equipes = [...new Set([...deja.equipes, ...e.equipes])].sort();
+    else resultat.push({ nom: e.nom, equipes: e.equipes });
+  });
   return resultat.sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
 }

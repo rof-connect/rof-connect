@@ -6,6 +6,8 @@ import { FormEvaluation } from "@/components/site-v2/FormEvaluation";
 import { FormInfolettrePied } from "@/components/site-v2/FormInfolettrePied";
 import { CONTENU, FAQ_PARENTS, NIVEAUX, sportDe } from "@/lib/site-v2/donnees";
 import { accueilHref } from "@/lib/site-v2/adresses";
+import { LIBELLES_STATUT, recrutementPour } from "@/lib/site-v2/recrutement";
+import { chargerEquipesPubliques } from "@/lib/site-v2/equipes";
 import { metaPage, cheminSport } from "@/lib/site-v2/seo";
 import "./joindre.css";
 
@@ -24,6 +26,11 @@ export default async function JoindrePage({ searchParams }: { searchParams: Prom
   const sport = sportDe((await searchParams).sport);
   const c = CONTENU[sport];
   const autre = sport === "softball" ? "baseball" : "softball";
+  const [softball, baseball] = await Promise.all([chargerEquipesPubliques("softball"), chargerEquipesPubliques("baseball")]);
+  const dispos = (sport === "softball" ? softball : baseball).equipes
+    .map((e) => ({ nom: e.nom, r: recrutementPour(e.nom) }))
+    .filter((x): x is { nom: string; r: NonNullable<ReturnType<typeof recrutementPour>> } => x.r !== null);
+  const equipes = { softball: softball.equipes.map((e) => e.nom), baseball: baseball.equipes.map((e) => e.nom) };
 
   return (
     <Cadre sport={sport}>
@@ -65,7 +72,7 @@ export default async function JoindrePage({ searchParams }: { searchParams: Prom
               <Link href={`/organisation?sport=${sport}#contact`}>
                 <span className="jr-n">3</span>
                 <strong>Parler à un responsable</strong>
-                <small>Une question avant de t&apos;engager ? Écris-nous ou appelle.</small>
+                <small>Une question avant de t&apos;engager ? Communique avec notre équipe.</small>
               </Link>
             </li>
           </ol>
@@ -84,7 +91,7 @@ export default async function JoindrePage({ searchParams }: { searchParams: Prom
               Chaque sport a sa propre charte d&apos;âge. Indique le mois et l&apos;année de naissance : le calcul se fait sur ton appareil et rien n&apos;est envoyé.
             </p>
           </div>
-          <CalculateurCategorie key={sport} sportInitial={sport} />
+          <CalculateurCategorie key={sport} sportInitial={sport} equipes={equipes} />
         </div>
       </section>
 
@@ -110,6 +117,27 @@ export default async function JoindrePage({ searchParams }: { searchParams: Prom
         </div>
       </section>
 
+      {dispos.length > 0 && (
+        <section className="block jr-mist" id="disponibilites" aria-labelledby="jr-dispo-titre">
+          <div className="wrap">
+            <div className="head">
+              <h2 id="jr-dispo-titre">
+                Places <em>disponibles</em>
+              </h2>
+            </div>
+            <ul className="jr-dispos">
+              {dispos.map(({ nom, r }) => (
+                <li key={nom} className={`recrut-${r.statut}`}>
+                  <strong>{nom}</strong>
+                  <span>{LIBELLES_STATUT[r.statut]}</span>
+                  <span>{r.recherche ?? "—"}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+
       <section className="block" id="evaluation" aria-labelledby="jr-eval-titre">
         <div className="wrap jr-deux">
           <div>
@@ -122,18 +150,31 @@ export default async function JoindrePage({ searchParams }: { searchParams: Prom
               Les évaluations ont lieu avant le début de chaque saison. Chaque athlète est évalué sur ses habiletés techniques, ses qualités athlétiques et son attitude sur le terrain.
             </p>
             <p className="jr-texte">
-              Envoie ta demande : la Direction te répond par courriel avec les prochaines étapes. Pour recevoir les dates des évaluations dès qu&apos;elles sont connues, inscris-toi aussi à l&apos;infolettre.
+              Envoie ta demande : la Direction te répond par courriel avec les prochaines étapes.
             </p>
-            <div className="jr-infolettre">
-              <FormInfolettrePied sport={sport} />
-            </div>
           </div>
           <FormEvaluation key={sport} sportInitial={sport} />
         </div>
       </section>
 
+      <section className="block jr-mist jr-info-bloc" aria-labelledby="jr-info-titre">
+        <div className="wrap jr-deux">
+          <div>
+            <div className="head">
+              <h2 id="jr-info-titre">
+                Reste <em>informé</em>
+              </h2>
+            </div>
+            <p className="jr-texte">Tu n&apos;es pas prêt à demander une évaluation ? Inscris-toi à l&apos;infolettre pour recevoir les dates des évaluations dès qu&apos;elles sont connues.</p>
+          </div>
+          <div className="jr-infolettre">
+            <FormInfolettrePied sport={sport} />
+          </div>
+        </div>
+      </section>
+
       {sport === "softball" && (
-      <section className="block jr-mist faq" aria-labelledby="jr-faq-titre">
+      <section className="block faq" aria-labelledby="jr-faq-titre">
         <div className="wrap">
           <div className="head">
             <h2 id="jr-faq-titre">

@@ -27,6 +27,10 @@ export default function ChoixSport() {
             Royal On Field
           </span>
           <span className="choix-devise">Earn the crown.</span>
+          <span className="choix-signature">
+            Deux sports. Une organisation. Une culture d&apos;excellence.
+            <span className="choix-lieu">Repentigny, Québec, Canada.</span>
+          </span>
         </h1>
 
         {sports.map((s) => (

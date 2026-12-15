@@ -31,3 +31,5 @@
 @media (max-width:640px){
   .v2 .cc-calendrier li{grid-template-columns:1fr;gap:2px}
 }
+
+.v2 .cc-mist .cv{margin:26px 0 30px}

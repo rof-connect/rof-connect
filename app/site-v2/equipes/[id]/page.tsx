@@ -9,6 +9,8 @@ import { chargerRoster } from "@/lib/site-v2/roster";
 import { chargerEntraineurs } from "@/lib/site-v2/personnel";
 import { DonneesStructurees } from "@/components/site-v2/DonneesStructurees";
 import { equipeJsonLd, metaPage } from "@/lib/site-v2/seo";
+import { evenementsPourEquipe, quand } from "@/lib/site-v2/voyages";
+import { LIBELLES_STATUT, recrutementPour } from "@/lib/site-v2/recrutement";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +36,8 @@ export default async function EquipePage({ params, searchParams }: { params: Pro
   const f = r.sport === "softball";
   const entraineurs = (await chargerEntraineurs(r.sport)).filter((e) => e.equipes.includes(r.nom)).map((e) => e.nom);
   const mot = f ? "joueuse" : "joueur";
+  const voyages = f ? evenementsPourEquipe(r.nom) : [];
+  const recrutement = recrutementPour(r.nom);
 
   return (
     <Cadre sport={r.sport} provisoire={r.provisoire}>
@@ -51,6 +55,12 @@ export default async function EquipePage({ params, searchParams }: { params: Pro
             </span>
           )}
           {r.description && <p className="lead">{r.description}</p>}
+          {recrutement && (
+            <p className={`recrut-statut recrut-${recrutement.statut}`}>
+              <b>{LIBELLES_STATUT[recrutement.statut]}</b>
+              {recrutement.recherche && <span> · Recherche : {recrutement.recherche}</span>}
+            </p>
+          )}
           <dl className="roster-meta">
             <div>
               <dt>{f ? "Joueuses" : "Joueurs"}</dt>
@@ -81,6 +91,31 @@ export default async function EquipePage({ params, searchParams }: { params: Pro
           </div>
         </div>
       </section>
+
+      {voyages.length > 0 && (
+        <section className="block jr-mist" id="saison-2027" aria-labelledby="saison-titre">
+          <div className="wrap">
+            <div className="head">
+              <h2 id="saison-titre">
+                Voyages et tournois
+                <br />
+                <em>2027</em>
+              </h2>
+              <Link className="more" href="/calendrier?sport=softball">Voir la carte →</Link>
+            </div>
+            <ul className="equipe-voyages">
+              {voyages.map(({ destination, evenement }) => (
+                <li key={`${destination.id}-${evenement.nom}`}>
+                  <span className="q">{quand(evenement, "fr")}</span>
+                  <strong>{evenement.nom}</strong>
+                  <span className="l">{destination.nom.fr}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="roster-note">Prévisionnel : les mois et les équipes peuvent changer. Les horaires de matchs sont publiés sur GameChanger.</p>
+          </div>
+        </section>
+      )}
 
       {r.afficher && (
       <section className="block" style={{ paddingTop: 56 }}>

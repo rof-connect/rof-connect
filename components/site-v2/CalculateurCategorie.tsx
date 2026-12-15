@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ageSelonCharte, dateReferenceAge, premierSeptembre, type SportAge } from "@/lib/age-charte";
 
 const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
@@ -19,8 +19,31 @@ const BORNES: Record<SportAge, { min: number; max: number; charte: string }> = {
   softball: { min: 10, max: 18, charte: "USA Softball" },
 };
 
+/** Âges couverts par une équipe d'après son nom : « 12U Peley » → 12, « 11/12U » → 11 à 12. Une équipe sans âge (Varsity, Prep School) est ignorée. */
+function agesEquipe(nom: string): [number, number] | null {
+  const m = nom.match(/(\d{1,2})(?:\s*[/-]\s*(\d{1,2}))?\s*U/i);
+  if (!m) return null;
+  const a = Number(m[1]);
+  return [a, m[2] ? Number(m[2]) : a];
+}
+
+/** Équipes de la catégorie, sinon les plus proches (au-dessus et en dessous), pour orienter un athlète dont l'âge n'a pas d'équipe. */
+function orienter(age: number, noms: string[]) {
+  const liste = noms.map((n) => ({ n, r: agesEquipe(n) })).filter((x): x is { n: string; r: [number, number] } => x.r !== null);
+  const exact = liste.filter((x) => age >= x.r[0] && age <= x.r[1]).map((x) => x.n);
+  if (exact.length > 0) return { exact, voisines: [] as string[] };
+  const dessous = liste.filter((x) => x.r[1] < age);
+  const dessus = liste.filter((x) => x.r[0] > age);
+  const proche = (xs: typeof liste, sens: 1 | -1) => {
+    if (xs.length === 0) return [];
+    const cible = sens === 1 ? Math.min(...xs.map((x) => x.r[0])) : Math.max(...xs.map((x) => x.r[1]));
+    return xs.filter((x) => (sens === 1 ? x.r[0] : x.r[1]) === cible).map((x) => x.n);
+  };
+  return { exact: [] as string[], voisines: [...proche(dessous, -1), ...proche(dessus, 1)] };
+}
+
 /** Calculateur de catégorie d'âge. Tout se calcule dans le navigateur : la date de naissance n'est jamais envoyée. */
-export function CalculateurCategorie({ sportInitial }: { sportInitial: SportAge }) {
+export function CalculateurCategorie({ sportInitial, equipes }: { sportInitial: SportAge; equipes?: Record<SportAge, string[]> }) {
   const [sport, setSport] = useState<SportAge>(sportInitial);
   const [annee, setAnnee] = useState("");
   const [mois, setMois] = useState("");
@@ -36,6 +59,12 @@ export function CalculateurCategorie({ sportInitial }: { sportInitial: SportAge 
   const { age } = pret ? ageSelonCharte(Number(annee), Number(mois), sport, maintenant) : { age: 0 };
   const dansLaGrille = pret && age >= b.min && age <= b.max;
   const niveau = dansLaGrille && sport === "softball" ? niveauSoftball(age) : null;
+  const orientation = dansLaGrille && equipes ? orienter(age, equipes[sport]) : null;
+
+  // Le formulaire d'évaluation plus bas reprend le sport, le mois et l'année : rien ne passe par le serveur.
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent("rof-naissance", { detail: { sport, mois, annee } }));
+  }, [sport, mois, annee]);
 
   return (
     <div className="jr-calc">
@@ -79,6 +108,17 @@ export function CalculateurCategorie({ sportInitial }: { sportInitial: SportAge 
             {niveau && (
               <p className="jr-niveau">
                 <b>{niveau.nom}</b> · {niveau.ages}. {niveau.d}
+              </p>
+            )}
+            {orientation && orientation.exact.length > 0 && (
+              <p className="jr-niveau">
+                <b>Équipe{orientation.exact.length > 1 ? "s" : ""} {age}U :</b> {orientation.exact.join(", ")}.
+              </p>
+            )}
+            {orientation && orientation.exact.length === 0 && orientation.voisines.length > 0 && (
+              <p className="jr-niveau">
+                <b>Pas d&apos;équipe {age}U cette saison.</b> Les équipes les plus proches sont {orientation.voisines.join(", ")} : c&apos;est à l&apos;évaluation que les entraîneurs
+                décident où {feminin ? "elle" : "il"} s&apos;intègre le mieux.
               </p>
             )}
             <div className="jr-actions">

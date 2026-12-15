@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { demanderEvaluation, type EtatEvaluation } from "@/app/site-v2/joindre/actions";
 
 const initial: EtatEvaluation = { ok: false, erreur: null };
@@ -10,6 +10,21 @@ const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", 
 export function FormEvaluation({ sportInitial }: { sportInitial: "softball" | "baseball" }) {
   const [etat, action, enCours] = useActionState(demanderEvaluation, initial);
   const v = etat.valeurs ?? {};
+  // Sport, mois et année : repris du calculateur de catégorie quand la famille l'a rempli.
+  const [sport, setSport] = useState<string>(v.sport ?? sportInitial);
+  const [mois, setMois] = useState<string>(v.mois ?? "");
+  const [annee, setAnnee] = useState<string>(v.annee ?? "");
+  useEffect(() => {
+    const surNaissance = (e: Event) => {
+      const d = (e as CustomEvent<{ sport?: string; mois?: string; annee?: string }>).detail;
+      if (!d) return;
+      if (d.sport === "baseball" || d.sport === "softball") setSport(d.sport);
+      if (d.mois) setMois(String(d.mois));
+      if (d.annee) setAnnee(String(d.annee));
+    };
+    window.addEventListener("rof-naissance", surNaissance);
+    return () => window.removeEventListener("rof-naissance", surNaissance);
+  }, []);
   const annees = Array.from({ length: 16 }, (_, i) => new Date().getFullYear() - 5 - i);
 
   if (etat.ok) {
@@ -28,7 +43,7 @@ export function FormEvaluation({ sportInitial }: { sportInitial: "softball" | "b
         <legend>Sport</legend>
         {(["baseball", "softball"] as const).map((s) => (
           <label key={s}>
-            <input type="radio" name="sport" value={s} defaultChecked={(v.sport ?? sportInitial) === s} />
+            <input type="radio" name="sport" value={s} checked={sport === s} onChange={() => setSport(s)} />
             {s === "baseball" ? "Baseball" : "Softball"}
           </label>
         ))}
@@ -45,7 +60,7 @@ export function FormEvaluation({ sportInitial }: { sportInitial: "softball" | "b
         </label>
         <label>
           Mois de naissance
-          <select name="mois" required defaultValue={v.mois ?? ""}>
+          <select name="mois" required value={mois} onChange={(e) => setMois(e.target.value)}>
             <option value="">Choisir…</option>
             {MOIS.map((m, i) => (
               <option key={m} value={i + 1}>{m}</option>
@@ -54,7 +69,7 @@ export function FormEvaluation({ sportInitial }: { sportInitial: "softball" | "b
         </label>
         <label>
           Année de naissance
-          <select name="annee" required defaultValue={v.annee ?? ""}>
+          <select name="annee" required value={annee} onChange={(e) => setAnnee(e.target.value)}>
             <option value="">Choisir…</option>
             {annees.map((a) => (
               <option key={a} value={a}>{a}</option>
