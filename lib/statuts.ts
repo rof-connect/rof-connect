@@ -1,6 +1,7 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { dateReferenceAge, type SportAge } from "@/lib/age-charte";
+import { annoncerAcceptation } from "@/lib/courriel-acceptation";
 
 export const STATUTS = [
   { id: 1, nom: "Prospect" },
@@ -37,11 +38,17 @@ export async function chargerStatutsJoueuses(): Promise<Record<string, number>> 
 export async function definirStatutJoueuse(profileId: string, statusId: number) {
   const admin = createAdminClient();
   const tous = await chargerStatutsJoueuses();
+  const { data: liens } = await admin.from("team_members").select("status_id").eq("profile_id", profileId).eq("role_in_team", "athlete");
+  const avant = statutEffectif(profileId, tous, (liens ?? []).map((l) => l.status_id));
   tous[profileId] = statusId;
   await admin
     .storage.from("media")
     .upload(FICHIER, new Blob([JSON.stringify(tous)], { type: "application/json" }), { upsert: true, contentType: "application/json" });
   await admin.from("team_members").update({ status_id: statusId }).eq("profile_id", profileId).eq("role_in_team", "athlete");
+
+  // Sortie du statut Prospect : la famille reçoit le courriel d'acceptation.
+  const nouveau = STATUTS.find((s) => s.id === statusId);
+  if (avant <= 1 && statusId > 1 && nouveau) await annoncerAcceptation(profileId, nouveau.nom);
 }
 
 /**
