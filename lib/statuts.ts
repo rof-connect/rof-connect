@@ -48,7 +48,7 @@ export async function definirStatutJoueuse(profileId: string, statusId: number) 
 
   // Sortie du statut Prospect : la famille reçoit le courriel d'acceptation.
   const nouveau = STATUTS.find((s) => s.id === statusId);
-  if (avant <= 1 && statusId > 1 && nouveau) await annoncerAcceptation(profileId, nouveau.nom);
+  if (avant <= 1 && statusId > 1 && nouveau) await annoncerAcceptation(profileId, nouveau);
 }
 
 /**

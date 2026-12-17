@@ -3,7 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { envoyerCourriel } from "@/lib/resend";
 import { courrielRappelPresence } from "@/lib/email-templates";
 
-type EvenementBody = { heure?: string | null };
+type EvenementBody = { heure?: string | null; rappel?: boolean };
 
 export async function GET(request: Request) {
   const auth = request.headers.get("authorization");
@@ -28,6 +28,7 @@ export async function GET(request: Request) {
 
   for (const e of evenements ?? []) {
     if (((e.body ?? {}) as { mode?: string }).mode === "completer") continue; // entraînement à compléter : pas de présence à confirmer
+    if (((e.body ?? {}) as EvenementBody).rappel === false) continue; // présence facultative : pas de rappel automatique
     const { data: membres } = await admin
       .from("team_members")
       .select("profile_id, profiles (email)")

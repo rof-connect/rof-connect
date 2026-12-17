@@ -1,6 +1,9 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getResend, EXPEDITEUR } from "@/lib/resend";
+import { ageSelonCharte } from "@/lib/age-charte";
+import { chargerSportsJoueuses } from "@/lib/sport-joueuses";
+import { equipeSelonStatut, messageSeance, seanceActive } from "@/lib/seance-23-dec";
 
 const FICHIER = "courriels-acceptation.json"; // bucket privé « media » : { idJoueuse: date d'envoi }
 const REPONDRE_A = "royal@lentrepotdubaseball.com";
@@ -78,11 +81,38 @@ async function adressesFamille(profileId: string) {
 }
 
 /**
+ * Jusqu'au 23 décembre : un joueur de baseball de 12U et moins qui vient d'être accepté est placé dans l'équipe de son âge,
+ * ce qui l'ajoute à l'agenda de la séance. Retourne le nom de l'équipe, ou null si la séance ne le concerne pas.
+ */
+async function placerPourSeance(profileId: string, statusId: number): Promise<string | null> {
+  if (!seanceActive() || statusId > 5) return null;
+  const sports = await chargerSportsJoueuses();
+  if (sports[profileId] !== "baseball") return null;
+  const admin = createAdminClient();
+
+  let age: number | null = null;
+  if (statusId === 2) {
+    const { data: fiche } = await admin.from("athlete_details").select("birth_date").eq("profile_id", profileId).maybeSingle();
+    const m = /^(\d{4})-(\d{2})-/.exec(fiche?.birth_date ?? "");
+    if (!m) return null; // 9U sans date de naissance : on ne devine pas entre 8U et 9U
+    age = ageSelonCharte(Number(m[1]), Number(m[2]), "baseball").age;
+  }
+  const equipe = equipeSelonStatut(statusId, age);
+  if (!equipe) return null;
+
+  const { data: t } = await admin.from("teams").select("id").eq("name", equipe).eq("sport", "baseball").eq("archived", false).maybeSingle();
+  if (!t) return null;
+  const { data: deja } = await admin.from("team_members").select("id").eq("team_id", t.id).eq("profile_id", profileId).eq("role_in_team", "athlete").maybeSingle();
+  if (!deja) await admin.from("team_members").insert({ team_id: t.id, profile_id: profileId, role_in_team: "athlete", status_id: statusId });
+  return equipe;
+}
+
+/**
  * Écrit à la famille la première fois qu'une joueuse ou un joueur quitte le statut Prospect.
  * Un seul envoi par personne, même si le statut est remis à Prospect puis accepté de nouveau.
  * Ne lève jamais d'erreur : un courriel raté ne doit pas empêcher le changement de statut.
  */
-export async function annoncerAcceptation(profileId: string, statut: string) {
+export async function annoncerAcceptation(profileId: string, statut: { id: number; nom: string }) {
   try {
     const resend = getResend();
     if (!resend) return;
@@ -91,7 +121,10 @@ export async function annoncerAcceptation(profileId: string, statut: string) {
     const famille = await adressesFamille(profileId);
     if (!famille || famille.adresses.length === 0) return;
 
-    const { sujet, texte, html } = messageAcceptation(famille.nom, statut);
+    // Avant le 23 décembre, un joueur de baseball de 12U et moins reçoit l'horaire de la séance avec sa bienvenue.
+    const equipeSeance = await placerPourSeance(profileId, statut.id);
+    const seance = equipeSeance ? messageSeance([{ nom: famille.nom, equipe: equipeSeance }], { nom: famille.nom, statut: statut.nom }) : null;
+    const { sujet, texte, html } = seance ?? messageAcceptation(famille.nom, statut.nom);
     // Un courriel par adresse : les destinataires ne voient pas les adresses des autres.
     const { error } = await resend.batch.send(
       famille.adresses.map((to) => ({ from: EXPEDITEUR, to: [to], replyTo: REPONDRE_A, subject: sujet, html, text: texte })),
