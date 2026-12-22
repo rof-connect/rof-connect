@@ -1,6 +1,21 @@
 /** Programme de bras à la maison : 8 semaines, 3 séances par semaine. Contenu unique de la page /membres/bras (version à imprimer : public/programme-bras-maison.pdf). */
 
+import { BRAS_EN } from "@/lib/programme-bras-en";
+
+export type LangueBras = "fr" | "en";
 export type GroupeBras = "jeune" | "grand";
+
+/** Texte du programme dans la langue de l'application. Les quantités (« 2 × 10 par bras ») sont traduites par morceaux. */
+export function texteBras(fr: string, langue: LangueBras): string {
+  if (langue === "fr") return fr;
+  return (
+    BRAS_EN[fr] ??
+    fr
+      .replace(/^Dès la semaine (\d+)( : )?/, (_, n, suite) => `From week ${n}${suite ? ": " : ""}`)
+      .replace("par côté", "per side").replace("par jambe", "per leg").replace("par bras", "per arm").replace("par sens", "each way")
+      .replace("de chaque", "of each").replace("secondes", "seconds").replace("lancers", "throws").replace(" %", "%")
+  );
+}
 
 export const GROUPES: Record<GroupeBras, string> = { jeune: "12U et moins", grand: "13U et plus" };
 
@@ -98,7 +113,7 @@ export const PROGRESSION: Etape[] = [
   { debut: 6, fin: 7, etape: "Intention", effort: "75–80 %", nbExercices: 5, a: { jeune: 8, grand: 10 }, c: { jeune: 6, grand: 8 } },
   { debut: 8, fin: 8, etape: "Bilan", effort: "50 %", nbExercices: 3, a: { jeune: 5, grand: 8 }, c: { jeune: 5, grand: 8 } },
 ];
-export const totalLancers = (nbExercices: number, chacun: number) => (chacun ? `${nbExercices} × ${chacun} = ${nbExercices * chacun}` : "Aucun");
+export const totalLancers = (nbExercices: number, chacun: number, langue: LangueBras = "fr") => (chacun ? `${nbExercices} × ${chacun} = ${nbExercices * chacun}` : texteBras("Aucun", langue));
 
 /** Date de la 1re séance (un lundi) : A le lundi, B le mercredi, C le samedi. Changer cette date déplace tout le programme. */
 export const DEBUT_BRAS = "2027-01-11";
@@ -121,25 +136,27 @@ function quantiteSemaine(x: ExerciceBras, semaine: number, g: GroupeBras): strin
 }
 
 /** Blocs d'une séance, au format des programmes de l'agenda. groupe null (personnel, âge inconnu) : les deux quantités sont affichées. */
-export function blocsSeanceBras(semaine: number, seance: SeanceBras, groupe: GroupeBras | null) {
+export function blocsSeanceBras(semaine: number, seance: SeanceBras, groupe: GroupeBras | null, langue: LangueBras = "fr") {
+  const t = (s: string) => texteBras(s, langue);
   const p = PROGRESSION.find((x) => semaine >= x.debut && semaine <= x.fin)!;
   const pour = (f: (g: GroupeBras) => string | null) => {
     if (groupe) return f(groupe);
     const [j, g] = [f("jeune"), f("grand")];
-    return j === g ? j : `${j ?? "—"} | ${g ?? "—"}`;
+    return j === g ? j : `${t(j ?? "—")} | ${t(g ?? "—")}`;
   };
-  const legende = groupe ? "" : `${GROUPES.jeune} | ${GROUPES.grand}`;
+  const legende = groupe ? "" : `${t(GROUPES.jeune)} | ${t(GROUPES.grand)}`;
   const bloc = (prefixe: string, titre: string, info: string, exercices: ExerciceBras[], quantite: (x: ExerciceBras) => string | null) => ({
-    titre,
-    info,
+    cle: titre, // clé des étapes cochées : la même dans les deux langues
+    titre: t(titre),
+    info: t(info),
     exercices: exercices.flatMap((x, i) => {
       const series = quantite(x);
-      return series === null ? [] : [{ code: `${prefixe}${i + 1}`, nom: x.nom.replace(/^\d\. /, ""), series, description: x.comment, video: x.video }];
+      return series === null ? [] : [{ code: `${prefixe}${i + 1}`, nom: t(x.nom).replace(/^\d\. /, ""), series: t(series), description: t(x.comment), video: x.video }];
     }),
   });
   const normal = (x: ExerciceBras) => pour((g) => quantiteSemaine(x, semaine, g));
   const lancers = (nb: number, n: Record<GroupeBras, number>, effort: string) =>
-    bloc("L", "Lancers", [`${effort} d'effort`, "droitière : inverse si tu es gauchère", legende].filter(Boolean).join(" · "), blocDe("jour-c").exercices.slice(0, nb), () => pour((g) => `${n[g]} lancers`));
+    bloc("L", "Lancers", [langue === "en" ? `${t(effort)} effort` : `${effort} d'effort`, t("droitière : inverse si tu es gauchère"), legende].filter(Boolean).join(" · "), blocDe("jour-c").exercices.slice(0, nb), () => pour((g) => `${n[g]} lancers`));
 
   const blocs = [bloc("E", "Échauffement", "5 min", blocDe("echauffement").exercices, normal)];
   if (seance === "C") blocs.push(lancers(p.nbExercices, p.c, p.effort));
@@ -150,23 +167,24 @@ export function blocsSeanceBras(semaine: number, seance: SeanceBras, groupe: Gro
 }
 
 /** Les 24 séances (8 semaines × A, B, C) prêtes à afficher dans l'agenda. */
-export function seancesBrasAgenda(groupe: GroupeBras | null, debut = DEBUT_BRAS) {
+export function seancesBrasAgenda(groupe: GroupeBras | null, langue: LangueBras = "fr", debut = DEBUT_BRAS) {
+  const t = (s: string) => texteBras(s, langue);
   return PROGRESSION.flatMap((p) => Array.from({ length: p.fin - p.debut + 1 }, (_, i) => ({ semaine: p.debut + i, etape: p.etape }))).flatMap(({ semaine, etape }) =>
     (Object.keys(SEANCES) as SeanceBras[]).map((seance) => ({
       id: `bras-s${semaine}-${seance}`,
-      title: `Programme de bras · Semaine ${semaine}, ${blocDe(SEANCES[seance].bloc).titre}`,
+      title: `${langue === "en" ? "Arm program · Week" : "Programme de bras · Semaine"} ${semaine}, ${t(blocDe(SEANCES[seance].bloc).titre)}`,
       event_date: ajouterJours(debut, (semaine - 1) * 7 + SEANCES[seance].decalage),
       team_id: "",
       body: {
         type: "Autre",
         mode: "completer",
-        lieu: "À la maison · 20 à 25 min",
+        lieu: t("À la maison · 20 à 25 min"),
         note: [
-          `${etape}${groupe ? ` · quantités ${GROUPES[groupe]}` : ""}.`,
-          seance === "B" ? "" : "Tu lances déjà à l'entraînement aujourd'hui ? Fais seulement l'échauffement et l'élastique.",
-          "Une douleur à l'épaule ou au coude ? Arrête et parles-en à tes parents et à ton entraîneur.",
+          `${t(etape)}${groupe ? ` · ${langue === "en" ? "amounts for" : "quantités"} ${t(GROUPES[groupe])}` : ""}.`,
+          seance === "B" ? "" : t("Tu lances déjà à l'entraînement aujourd'hui ? Fais seulement l'échauffement et l'élastique."),
+          t("Une douleur à l'épaule ou au coude ? Arrête et parles-en à tes parents et à ton entraîneur."),
         ].filter(Boolean).join(" "),
-        exercices_blocs: blocsSeanceBras(semaine, seance, groupe),
+        exercices_blocs: blocsSeanceBras(semaine, seance, groupe, langue),
       },
     })),
   );

@@ -10,6 +10,7 @@ import { parcoursOuvert } from "@/lib/statuts";
 import { seancesSprintAgenda } from "@/lib/programme-sprint";
 import { seancesBrasAgenda, type Video } from "@/lib/programme-bras";
 import { groupeBrasDe } from "@/lib/groupe-bras";
+import { getLocale } from "@/lib/i18n/server";
 
 type EvenementBody = {
   type?: string;
@@ -20,7 +21,7 @@ type EvenementBody = {
   pdf_path?: string | null;
   pdf_nom?: string | null;
   phase?: number | null; // phase du programme de préparation physique (phase 2 : guide des charges)
-  exercices_blocs?: { titre: string; info?: string; exercices: { code: string; nom: string; series: string; description: string; image?: string; anim?: string; video?: Video }[] }[];
+  exercices_blocs?: { cle?: string; titre: string; info?: string; exercices: { code: string; nom: string; series: string; description: string; image?: string; anim?: string; video?: Video }[] }[];
 };
 
 function aujourdhui() {
@@ -29,6 +30,7 @@ function aujourdhui() {
 
 export default async function AgendaPage({ searchParams }: { searchParams: Promise<{ equipe?: string }> }) {
   const { equipe: filtre = "" } = await searchParams;
+  const langue = await getLocale();
   const supabase = await createClient();
   const {
     data: { user },
@@ -108,7 +110,7 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
   const seancesSprint = voitSprint ? (seancesSprintAgenda() as NonNullable<typeof evenements>) : [];
   // Programme de bras : dans l'agenda de toutes les joueuses, avec les quantités de leur groupe d'âge (le personnel voit les deux groupes).
   const personnel = estAdmin || equipes.some((e) => e.peutEditer);
-  const seancesBras = filtre ? [] : (seancesBrasAgenda(personnel ? null : await groupeBrasDe(user!.id)) as NonNullable<typeof evenements>);
+  const seancesBras = filtre ? [] : (seancesBrasAgenda(personnel ? null : await groupeBrasDe(user!.id), langue) as NonNullable<typeof evenements>);
   const tous = [...(evenements ?? []), ...seancesSprint, ...seancesBras].sort((a, b) => (a.event_date ?? "").localeCompare(b.event_date ?? ""));
 
   const plusieursEquipes = equipes.length > 1;
@@ -129,10 +131,11 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
         heure={body.heure ?? null}
         lieu={body.lieu ?? null}
         note={body.note ?? null}
-        equipe={e.id.startsWith("sprint-") ? "Programme sprint" : e.id.startsWith("bras-") ? "Programme de bras" : plusieursEquipes ? nomEquipe.get(e.team_id) : undefined}
+        equipe={e.id.startsWith("sprint-") ? "Programme sprint" : e.id.startsWith("bras-") ? (langue === "en" ? "Arm program" : "Programme de bras") : plusieursEquipes ? nomEquipe.get(e.team_id) : undefined}
         completionLocale={/^(sprint|bras)-/.test(e.id)}
         lienProgramme={e.id.startsWith("sprint-") ? `/membres/sprint?${e.id.replace(/^sprint-s(\d)-([AB])$/, "semaine=$1&seance=$2")}` : e.id.startsWith("bras-") ? "/membres/bras" : undefined}
-        libelleProgramme={e.id.startsWith("bras-") ? "Voir le programme complet" : undefined}
+        libelleProgramme={e.id.startsWith("bras-") ? (langue === "en" ? "See the full program" : "Voir le programme complet") : undefined}
+        langue={e.id.startsWith("bras-") ? langue : "fr"}
         passe={passe}
         maReponse={maReponse}
         peutEditer={peutEditer}
@@ -144,7 +147,7 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
         profilId={user!.id}
         pdfUrl={urlsPdf.get(e.id) ?? null}
         pdfNom={body.pdf_nom ?? null}
-        blocs={body.exercices_blocs?.map((b) => ({ titre: b.titre, info: b.info, exercices: b.exercices.map((x) => ({ code: x.code, nom: x.nom, series: x.series, description: x.description, anim: x.anim ?? null, video: x.video ?? null, url: x.image ? urlsImages.get(x.image) ?? null : null })) })) ?? null}
+        blocs={body.exercices_blocs?.map((b) => ({ cle: b.cle, titre: b.titre, info: b.info, exercices: b.exercices.map((x) => ({ code: x.code, nom: x.nom, series: x.series, description: x.description, anim: x.anim ?? null, video: x.video ?? null, url: x.image ? urlsImages.get(x.image) ?? null : null })) })) ?? null}
       />
     );
   };
@@ -159,7 +162,7 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
       date,
       etiquettes: [...new Set(duJour.map((e) => {
         const b = (e.body ?? {}) as EvenementBody;
-        return e.id.startsWith("sprint-") ? "Sprint" : e.id.startsWith("bras-") ? "Bras" : b.mode === "completer" ? "Physique" : b.type || "Activité";
+        return e.id.startsWith("sprint-") ? "Sprint" : e.id.startsWith("bras-") ? (langue === "en" ? "Arm" : "Bras") : b.mode === "completer" ? "Physique" : b.type || "Activité";
       }))],
       fait: aFaire.length > 0 && aFaire.length === duJour.length && aFaire.every((e) => (presences ?? []).some((p) => p.content_id === e.id && p.profile_id === user!.id && p.response === "yes")),
       contenu: duJour.map((e) => carte(e, date < jour)),

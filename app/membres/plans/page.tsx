@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { parcoursOuvert } from "@/lib/statuts";
+import { getLocale } from "@/lib/i18n/server";
 import { CarteHub } from "@/components/membres/CarteHub";
 import { CartePlan } from "@/components/membres/CartePlan";
 import type { BlocProgramme } from "@/components/membres/CarteEvenement";
@@ -63,6 +64,7 @@ export default async function PlansPage() {
 
   const voitSprint = estAdmin || equipes.some((e) => e.coach) || (await parcoursOuvert(user!.id));
   const plusieursEquipes = equipes.length > 1;
+  const en = (await getLocale()) === "en";
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4 px-5 py-8">
@@ -76,7 +78,11 @@ export default async function PlansPage() {
         <CarteHub href="/membres/sprint" titre="Programme sprint" description="6 semaines · 2 × 30 min · animations de chaque exercice" />
       )}
 
-      <CarteHub href="/membres/bras" titre="Programme de bras" description="8 semaines à la maison · 3 séances par semaine · vidéo de chaque exercice" />
+      <CarteHub
+        href="/membres/bras"
+        titre={en ? "Arm program" : "Programme de bras"}
+        description={en ? "8 weeks at home · 3 sessions per week · a video for each exercise" : "8 semaines à la maison · 3 séances par semaine · vidéo de chaque exercice"}
+      />
 
       <h2 className="mt-2 font-condensed text-sm font-bold uppercase tracking-[0.2em] text-rof-or">Entraînement physique ({plans.length})</h2>
       {plans.length === 0 && (

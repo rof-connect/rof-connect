@@ -6,7 +6,7 @@ import { marquerComplete, repondre, supprimerEvenement } from "@/app/membres/age
 import { bouton } from "@/components/ui/boutons";
 import { Animation } from "@/components/membres/ProgrammeSprint";
 import { VideoExercice } from "@/components/membres/VideoExercice";
-import type { Video } from "@/lib/programme-bras";
+import type { LangueBras, Video } from "@/lib/programme-bras";
 
 const TYPES_EVENEMENT: Record<string, string> = {
   Pratique: "border-rof-gazon/50 bg-rof-gazon/10 text-rof-gazon",
@@ -17,7 +17,7 @@ const TYPES_EVENEMENT: Record<string, string> = {
 
 type Athlete = { id: string; nom: string };
 export type ExerciceProgramme = { code: string; nom: string; series: string; description: string; url?: string | null; anim?: string | null; video?: Video | null };
-export type BlocProgramme = { titre: string; info?: string; exercices: ExerciceProgramme[] };
+export type BlocProgramme = { cle?: string; titre: string; info?: string; exercices: ExerciceProgramme[] };
 
 export function CarteEvenement({
   id,
@@ -43,6 +43,7 @@ export function CarteEvenement({
   lienProgramme,
   libelleProgramme = "▶ Ouvrir le programme avec les animations",
   lienGuide,
+  langue = "fr",
 }: {
   id: string;
   titre: string;
@@ -67,8 +68,10 @@ export function CarteEvenement({
   lienProgramme?: string; // lien vers la page complète du programme (animations)
   libelleProgramme?: string;
   lienGuide?: string; // guide du programme (charges, progression)
+  langue?: LangueBras; // langue de la carte (séances du programme de bras)
 }) {
   const aCompleter = mode === "completer";
+  const en = langue === "en";
   const [voirListe, setVoirListe] = useState(false);
   // La carte s'affiche en résumé; la personne l'ouvre pour voir les détails.
   const [ouvert, setOuvert] = useState(false);
@@ -97,8 +100,8 @@ export function CarteEvenement({
 
   const statut = aCompleter
     ? reponse === "yes"
-      ? { texte: "✓ Complété", classe: "border-rof-gazon/60 bg-rof-gazon/10 text-rof-gazon" }
-      : { texte: "À faire", classe: "border-rof-or/60 bg-rof-or/10 text-rof-or" }
+      ? { texte: en ? "✓ Done" : "✓ Complété", classe: "border-rof-gazon/60 bg-rof-gazon/10 text-rof-gazon" }
+      : { texte: en ? "To do" : "À faire", classe: "border-rof-or/60 bg-rof-or/10 text-rof-or" }
     : reponse === "yes"
       ? { texte: "✓ Présent·e", classe: "border-rof-gazon/60 bg-rof-gazon/10 text-rof-gazon" }
       : reponse === "no"
@@ -109,14 +112,14 @@ export function CarteEvenement({
   const badge = TYPES_EVENEMENT[type] ?? TYPES_EVENEMENT.Autre;
   const d = new Date(date + "T12:00:00");
   const valide = !Number.isNaN(d.getTime());
-  const jourSemaine = valide ? d.toLocaleDateString("fr-CA", { weekday: "short" }).replace(".", "") : "";
-  const mois = valide ? d.toLocaleDateString("fr-CA", { month: "short" }).replace(".", "") : "";
+  const jourSemaine = valide ? d.toLocaleDateString(en ? "en-CA" : "fr-CA", { weekday: "short" }).replace(".", "") : "";
+  const mois = valide ? d.toLocaleDateString(en ? "en-CA" : "fr-CA", { month: "short" }).replace(".", "") : "";
 
   // Couleur de la bande de gauche : permet de reconnaître le type d'un coup d'œil.
   const BARRES: Record<string, string> = { Pratique: "bg-rof-gazon", Match: "bg-rof-poudre", Tournoi: "bg-rof-or", Autre: "bg-rof-gris" };
   const barre = aCompleter ? "bg-rof-or" : BARRES[type] ?? BARRES.Autre;
   const couleurType = aCompleter ? "text-rof-or" : (badge.split(" ").find((c) => c.startsWith("text-")) ?? "text-rof-gris");
-  const libelleType = aCompleter ? "Entraînement à faire" : type || "Autre";
+  const libelleType = aCompleter ? (en ? "Workout to do" : "Entraînement à faire") : type || "Autre";
   const progression = nbEtapes ? Math.round((nbCochees / nbEtapes) * 100) : 0;
 
   return (
@@ -159,7 +162,7 @@ export function CarteEvenement({
           )}
           {nbEtapes > 0 && (
             <span className={`font-condensed text-[11px] font-bold uppercase ${nbCochees === nbEtapes ? "text-rof-gazon" : "text-rof-gris"}`}>
-              {nbCochees}/{nbEtapes} étapes
+              {nbCochees}/{nbEtapes} {en ? "steps" : "étapes"}
             </span>
           )}
         </div>
@@ -197,7 +200,7 @@ export function CarteEvenement({
       )}
 
       {blocs && blocs.length > 0 && (
-        <BlocsProgramme blocs={blocs} coches={coches} basculerEtape={basculerEtape} titre={`Programme du jour · ${nbCochees}/${nbEtapes} étapes faites`} />
+        <BlocsProgramme blocs={blocs} coches={coches} basculerEtape={basculerEtape} titre={en ? `Today's program · ${nbCochees}/${nbEtapes} steps done` : `Programme du jour · ${nbCochees}/${nbEtapes} étapes faites`} langue={langue} />
       )}
 
       {aCompleter ? (
@@ -207,7 +210,7 @@ export function CarteEvenement({
               reponse === "yes" ? "border-rof-gazon/60 bg-rof-gazon/10 text-rof-gazon" : "border-rof-ligne bg-rof-craie text-rof-gris"
             }`}
           >
-            {reponse === "yes" ? "✓ Complété" : "Non complété"}
+            {reponse === "yes" ? (en ? "✓ Done" : "✓ Complété") : en ? "Not done yet" : "Non complété"}
           </p>
           {completionLocale ? (
             <button
@@ -215,7 +218,7 @@ export function CarteEvenement({
               onClick={basculerFaitLocal}
               className={reponse === "yes" ? bouton("neutre", "md") : "min-h-12 flex-1 rounded-full bg-rof-or font-condensed text-base font-bold uppercase tracking-wider text-black transition-colors active:scale-[0.97]"}
             >
-              {reponse === "yes" ? "Annuler" : "✓ J'ai complété cet entraînement"}
+              {reponse === "yes" ? (en ? "Undo" : "Annuler") : en ? "✓ I completed this workout" : "✓ J'ai complété cet entraînement"}
             </button>
           ) : (
           <form action={marquerComplete} className="flex">
@@ -338,7 +341,7 @@ export function useEtapes(cle: string, blocs?: BlocProgramme[] | null) {
       } catch {}
       return n;
     });
-  const cles = (blocs ?? []).flatMap((b) => b.exercices.map((e) => `${b.titre}::${e.code}`));
+  const cles = (blocs ?? []).flatMap((b) => b.exercices.map((e) => `${b.cle ?? b.titre}::${e.code}`));
   return { coches, basculerEtape, nbEtapes: cles.length, nbCochees: cles.filter((k) => coches.includes(k)).length };
 }
 
@@ -348,12 +351,15 @@ export function BlocsProgramme({
   coches,
   basculerEtape,
   titre,
+  langue = "fr",
 }: {
   blocs: BlocProgramme[];
   coches: string[];
   basculerEtape: (cle: string) => void;
   titre: string;
+  langue?: LangueBras;
 }) {
+  const en = langue === "en";
   return (
     <details open className="mt-4">
       <summary className="min-h-10 cursor-pointer font-condensed text-base font-bold uppercase tracking-wide text-rof-poudre">
@@ -368,7 +374,7 @@ export function BlocsProgramme({
             </h3>
             <ol className="mt-3 flex flex-col gap-4">
               {b.exercices.map((e) => {
-                const cleEtape = `${b.titre}::${e.code}`;
+                const cleEtape = `${b.cle ?? b.titre}::${e.code}`;
                 const faite = coches.includes(cleEtape);
                 return (
                 <li key={e.code} className={`overflow-hidden rounded-xl border bg-rof-craie ${faite ? "border-rof-gazon/60" : "border-rof-ligne"}`}>
@@ -392,10 +398,10 @@ export function BlocsProgramme({
                       <span className="max-w-[55%] shrink-0 rounded-2xl border border-rof-or/70 px-3 py-0.5 text-center font-condensed text-sm font-bold text-rof-or">{e.series}</span>
                     </div>
                     <p className="mt-2 text-sm leading-relaxed text-rof-gris">{e.description}</p>
-                    {e.video && <VideoExercice video={e.video} nom={e.nom} />}
+                    {e.video && <VideoExercice video={e.video} nom={e.nom} langue={langue} />}
                     <label className={`mt-3 flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border px-3 font-condensed text-sm font-bold uppercase tracking-wide ${faite ? "border-rof-gazon/60 bg-rof-gazon/10 text-rof-gazon" : "border-rof-ligne text-rof-texte"}`}>
                       <input type="checkbox" checked={faite} onChange={() => basculerEtape(cleEtape)} className="h-5 w-5 accent-[#4FB477]" />
-                      {faite ? "✓ Étape faite" : "Cocher quand c'est fait"}
+                      {faite ? (en ? "✓ Step done" : "✓ Étape faite") : en ? "Check when done" : "Cocher quand c'est fait"}
                     </label>
                   </div>
                 </li>
