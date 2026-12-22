@@ -27,13 +27,24 @@ export async function modifierMaFiche(formData: FormData) {
   let fieldlevel = txt(formData.get("fieldlevel_url"), 300);
   if (fieldlevel && !/^https:\/\//i.test(fieldlevel)) fieldlevel = "https://" + fieldlevel.replace(/^http:\/\//i, "");
 
+  // Date de naissance : la famille peut l'ajouter si elle manque ; une fois au dossier, seule la Direction la change.
+  const naissance = txt(formData.get("birth_date"), 10);
+  let ajoutNaissance = {};
+  if (/^(19|20)\d{2}-\d{2}-\d{2}$/.test(naissance) && naissance < new Date().toISOString().slice(0, 10)) {
+    const { data: actuelle } = await supabase.from("athlete_details").select("birth_date").eq("profile_id", user.id).maybeSingle();
+    if (!actuelle?.birth_date) ajoutNaissance = { birth_date: naissance };
+  }
+
   const donnees = {
+    ...ajoutNaissance,
     position: positions(formData),
     throws: txt(formData.get("throws"), 10) || null,
     bats: txt(formData.get("bats"), 10) || null,
     fieldlevel_url: fieldlevel || null,
     guardian_name: txt(formData.get("guardian_name"), 80) || null,
     guardian_phone: txt(formData.get("guardian_phone"), 30) || null,
+    // Champ présent seulement quand la joueuse est acceptée : sinon on ne touche pas à ce qui est au dossier.
+    ...(formData.has("medical_notes") ? { medical_notes: txt(formData.get("medical_notes"), 500) || null } : {}),
   };
 
   // RLS : la joueuse ne peut écrire que sa propre fiche.

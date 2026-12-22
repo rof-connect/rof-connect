@@ -19,6 +19,7 @@
   --rof-texte: #FFFFFF;
   --rof-gris: #A8A8A8;
   --rof-ligne: #2A2A2A;
+  --rof-champ: #757575; /* contour des champs à remplir : visible sur le noir */
   --rof-gazon: #4FB477;
   --rof-rouge: #E0524A;
   --rof-pur: #FFFFFF;
@@ -41,6 +42,7 @@
   --color-rof-texte: var(--rof-texte);
   --color-rof-gris: var(--rof-gris);
   --color-rof-ligne: var(--rof-ligne);
+  --color-rof-champ: var(--rof-champ);
   --color-rof-gazon: var(--rof-gazon);
   --color-rof-rouge: var(--rof-rouge);
   --font-sans: var(--font-inter);
@@ -53,6 +55,28 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-inter), Arial, Helvetica, sans-serif;
+}
+
+/* Les champs à remplir ont un contour plus visible que les cartes. */
+:is(input, select, textarea).border-rof-ligne {
+  border-color: var(--rof-champ);
+  color-scheme: dark;
+}
+
+/* Espace membres : champs et cases assez gros pour le pouce ; 16 px évite le zoom automatique de l'iPhone. */
+.espace-membres :is(input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="range"]), select, textarea).border-rof-ligne {
+  min-height: 2.75rem;
+}
+.espace-membres :is(input[type="checkbox"], input[type="radio"]) {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+  accent-color: var(--rof-or);
+}
+@media (max-width: 640px) {
+  .espace-membres :is(input, select, textarea).border-rof-ligne {
+    font-size: 1rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

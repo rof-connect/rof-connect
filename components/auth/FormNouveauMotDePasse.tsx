@@ -118,7 +118,7 @@ export function FormNouveauMotDePasse({ t }: { t: Dictionnaire["nouveauMotDePass
       <button
         type="submit"
         disabled={!pret || enCours}
-        className="mt-2 w-full rounded-xl bg-rof-or py-3 font-condensed text-lg font-bold uppercase tracking-wider text-white disabled:opacity-50"
+        className="mt-2 w-full rounded-xl bg-rof-or py-3 font-condensed text-lg font-bold uppercase tracking-wider text-black disabled:opacity-50"
       >
         {enCours ? "…" : t.valider}
       </button>

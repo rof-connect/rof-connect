@@ -31,7 +31,7 @@ export function FormCreerJoueuse({ equipes, statuts }: { equipes: Equipe[]; stat
           ajoutée à la même famille.
         </p>
 
-        <Champ label="Nom complet *" name="full_name" required placeholder="Ex. : Bella Di Peco" />
+        <Champ label="Nom complet *" name="full_name" required placeholder="Ex. : Jade Tremblay" />
         <Champ label="Courriel (parent ou joueuse)" name="email" type="email" placeholder="parent@courriel.com (optionnel)" />
 
         <div className="grid grid-cols-2 gap-3">

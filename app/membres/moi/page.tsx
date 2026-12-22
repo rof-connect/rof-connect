@@ -6,7 +6,8 @@ import { FormPhotoProfil } from "@/components/membres/FormPhotoProfil";
 import { urlPhotoProfil } from "@/lib/photo-profil";
 import { parcoursOuvert } from "@/lib/statuts";
 
-export default async function MoiPage() {
+export default async function MoiPage({ searchParams }: { searchParams: Promise<{ modifier?: string }> }) {
+  const { modifier } = await searchParams;
   const supabase = await createClient();
   const {
     data: { user },
@@ -29,7 +30,7 @@ export default async function MoiPage() {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4 px-5 py-8">
       {estAthlete ? (
-        <FicheAthlete client={supabase} profileId={uid} t={t} locale={locale} mode="moi" />
+        <FicheAthlete client={supabase} profileId={uid} t={t} locale={locale} mode="moi" modifierOuvert={modifier === "1"} />
       ) : (
         <div>
           <p className="font-condensed text-sm uppercase tracking-[0.3em] text-rof-poudre">{h.moiTitre}</p>

@@ -27,12 +27,12 @@ export default async function MembresLayout({ children }: { children: React.Reac
   const famMembres = famMembresTous.filter((m) => !(m.full_name ?? "").endsWith("(2e courriel)")); // les accès « 2e courriel » ne sont pas des joueuses
 
   return (
-    <div className="flex min-h-screen flex-col bg-rof-noir">
+    <div className="espace-membres flex min-h-screen flex-col bg-rof-noir">
       <header className="sticky top-0 z-30 border-b border-rof-ligne bg-rof-noir/92 backdrop-blur-sm">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-5 py-3">
           <Link href="/membres" className="flex shrink-0 items-center gap-2">
             <LogoR h={28} />
-            <span className="font-condensed text-lg font-bold uppercase tracking-[0.04em] text-white">ROF Connect</span>
+            <span className={`font-condensed text-lg font-bold uppercase tracking-[0.04em] text-white ${famMembres.length > 1 ? "hidden sm:inline" : ""}`}>ROF Connect</span>
           </Link>
           <div className="flex min-w-0 items-center gap-3">
             {famMembres.length > 1 && (
@@ -45,7 +45,7 @@ export default async function MembresLayout({ children }: { children: React.Reac
             )}
             <LanguageToggle locale={locale} />
             <form action={deconnecter} className="shrink-0">
-              <button type="submit" className="text-sm text-rof-gris underline">
+              <button type="submit" className="-my-2 min-h-11 text-sm text-rof-gris underline">
                 {t.nav.quitter}
               </button>
             </form>

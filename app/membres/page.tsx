@@ -8,6 +8,8 @@ import { getDictionnaire } from "@/lib/i18n/server";
 import { marquerComplete, repondre } from "@/app/membres/agenda/actions";
 import { chargerStatutsJoueuses } from "@/lib/statuts";
 import { chargerSportsJoueuses, sportEffectif } from "@/lib/sport-joueuses";
+import { completudeFiche } from "@/lib/completude-fiche";
+import { urlPhotoProfil } from "@/lib/photo-profil";
 import { bouton as styleBouton } from "@/components/ui/boutons";
 
 type EvenementBody = { type?: string; heure?: string | null; lieu?: string | null; mode?: string | null };
@@ -95,11 +97,13 @@ export default async function MembresPage() {
       .filter((e) => !dejaFaits.has(e.id))
       .map((e) => ({ id: e.id, title: e.title, event_date: e.event_date ?? "", lieu: ((e.body ?? {}) as EvenementBody).lieu ?? "", enRetard: (e.event_date ?? "") < aujourdhui }));
   }
-  let ficheIncomplete = false;
+  let completude: ReturnType<typeof completudeFiche> | null = null;
   if (profile?.role === "member") {
-    const { data: fiche } = await supabase.from("athlete_details").select("birth_date").eq("profile_id", user!.id).maybeSingle();
-    ficheIncomplete = !fiche?.birth_date;
+    const { data: fiche } = await supabase.from("athlete_details").select("birth_date, position, throws, bats, guardian_name, guardian_phone").eq("profile_id", user!.id).maybeSingle();
+    completude = completudeFiche(fiche, Boolean(await urlPhotoProfil(user!.id)), locale);
   }
+
+  const ficheIncomplete = completude?.essentielManquant ?? false;
 
   const sondages = await chargerSondages(user!.id, estAdmin);
   const sondagesOuverts = sondages.filter((s) => !s.closed && !s.monVote && s.maDates.length === 0);
@@ -133,7 +137,7 @@ export default async function MembresPage() {
     : "";
   const details = [jourProchain, body.heure, body.lieu].filter(Boolean).join(" · ");
 
-  const bouton = "flex-1 rounded-full px-4 py-2.5 font-condensed text-sm font-bold uppercase tracking-wide";
+  const bouton = "min-h-12 flex-1 rounded-full px-4 py-2.5 font-condensed text-sm font-bold uppercase tracking-wide";
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-5 py-8">
@@ -197,10 +201,21 @@ export default async function MembresPage() {
                 </Link>
               </li>
             )}
-            {ficheIncomplete && (
+            {ficheIncomplete && completude && (
               <li>
-                <Link href="/membres/moi" className="flex items-center justify-between gap-3 rounded-xl border border-rof-ligne bg-rof-craie p-3">
-                  <span className="font-condensed text-base font-bold uppercase text-rof-texte">{locale === "en" ? "Add my date of birth" : "Ajouter ma date de naissance"}</span>
+                <Link href="/membres/moi?modifier=1#modifier" className="flex items-center justify-between gap-3 rounded-xl border border-rof-ligne bg-rof-craie p-3">
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-condensed text-base font-bold uppercase text-rof-texte">
+                      {locale === "en" ? `Profile ${completude.pct}% complete` : `Profil complété à ${completude.pct} %`}
+                    </span>
+                    <span className="block text-xs text-rof-gris">
+                      {locale === "en" ? "Next: " : "Prochain ajout : "}
+                      {completude.manque[0]}
+                    </span>
+                    <span aria-hidden className="mt-2 block h-2 overflow-hidden rounded-full bg-rof-ligne">
+                      <span className="block h-full rounded-full bg-rof-or" style={{ width: `${completude.pct}%` }} />
+                    </span>
+                  </span>
                   <span className="text-rof-or" aria-hidden>→</span>
                 </Link>
               </li>
@@ -258,43 +273,31 @@ export default async function MembresPage() {
                 </form>
               </div>
             )}
-            <Link href="/membres/agenda" className={`${styleBouton("secondaire")} mt-3`}>
-              {a.voirAgenda}
-            </Link>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+              <Link href="/membres/agenda" className={styleBouton("secondaire")}>
+                {a.voirAgenda}
+              </Link>
+              <span className="text-xs text-rof-gris">
+                {locale === "en"
+                  ? `${nbSemaine} event${nbSemaine === 1 ? "" : "s"} in the next 7 days`
+                  : `${nbSemaine} événement${nbSemaine > 1 ? "s" : ""} dans les 7 prochains jours`}
+              </span>
+            </div>
           </>
         ) : (
           <p className="mt-1 text-sm text-rof-gris">{a.aucun}</p>
         )}
       </section>
 
-      <div className="mt-3 grid grid-cols-2 gap-3">
-        <Link href="#afaire" className="rounded-xl border border-rof-ligne bg-rof-blanc p-4">
-          <p className="font-condensed text-xs font-bold uppercase tracking-[0.2em] text-rof-gris">{a.aFaire}</p>
-          <p className={`font-condensed text-3xl font-bold ${nbAFaire ? "text-rof-rouge" : "text-rof-gazon"}`}>
-            {nbAFaire}
-          </p>
-          <p className="text-xs text-rof-gris">
-            {nbAFaire
-              ? `${nbAFaire} ${locale === "en" ? "task" : "tâche"}${nbAFaire > 1 ? "s" : ""}`
-              : a.toutEstFait}
-          </p>
-        </Link>
-        <Link href="/membres/agenda" className="rounded-xl border border-rof-ligne bg-rof-blanc p-4">
-          <p className="font-condensed text-xs font-bold uppercase tracking-[0.2em] text-rof-gris">{a.semaine}</p>
-          <p className="font-condensed text-3xl font-bold text-rof-poudre">{nbSemaine}</p>
-          <p className="text-xs text-rof-gris">{a.evenements}</p>
-        </Link>
-      </div>
-
       <section className="mt-6">
         <p className="font-condensed text-xs font-bold uppercase tracking-[0.2em] text-rof-gris">{a.acces}</p>
         <div className="mt-2 grid grid-cols-3 gap-2">
           {[
-            { href: "/membres/agenda", label: t.nav.agenda, icone: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4" },
+            { href: "/membres/plans", label: locale === "en" ? "Training" : "Entraînement", icone: "M6 7v10M18 7v10M3 9v6M21 9v6M6 12h12" },
             { href: "/membres/documents", label: t.nav.documents, icone: "M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6" },
             { href: "/membres/sondages", label: t.nav.sondages, icone: "M5 20V10M12 20V4M19 20v-7" },
             { href: "/membres/parcours", label: t.nav.parcours, icone: "M4 19h16M6 15l4-4 3 3 5-6" },
-            { href: "/membres/messages", label: t.nav.messages, icone: "M4 5h16v11H9l-5 4z" },
+            { href: "/membres/gc", label: "GameChanger", icone: "M5 4h14v4a7 7 0 0 1-14 0zM9 21h6M12 15v6" },
             { href: "/membres/contact", label: t.nav.contact, icone: "M4 6h16v12H4zM4 7l8 6 8-6" },
           ].map((r) => (
             <Link

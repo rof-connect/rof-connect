@@ -19,7 +19,7 @@ export function SelecteurSportAdmin({ actif, retour }: { actif: SportAdmin; reto
           name="sport"
           value={c.valeur}
           aria-pressed={actif === c.valeur}
-          className={`min-h-10 px-4 font-condensed text-sm font-bold uppercase tracking-wide ${actif === c.valeur ? "bg-rof-or text-white" : "bg-rof-blanc text-rof-gris hover:text-rof-texte"}`}
+          className={`min-h-11 px-4 font-condensed text-sm font-bold uppercase tracking-wide ${actif === c.valeur ? "bg-rof-or text-black" : "bg-rof-blanc text-rof-gris hover:text-rof-texte"}`}
         >
           {c.label}
         </button>

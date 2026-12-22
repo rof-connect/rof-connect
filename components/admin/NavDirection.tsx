@@ -10,7 +10,7 @@ const ONGLETS: { href: string; label: string; icone: string }[] = [
   { href: "/membres/admin/equipes", label: "Équipes", icone: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20a6 6 0 0 1 12 0M17 11a2.5 2.5 0 1 0 0-5M16 14a5 5 0 0 1 5 6" },
   { href: "/membres/admin/statuts", label: "Statuts", icone: "M4 6h16M4 12h10M4 18h6M17 14l2 2 4-4" },
   { href: "/membres/admin/conversations", label: "Conversations", icone: "M4 5h16v11H9l-5 4zM8 9h8M8 12h5" },
-  { href: "/membres/admin/messages", label: "Messages", icone: "M4 5h16v11H9l-5 4z" },
+  { href: "/membres/admin/messages", label: "Message à tous", icone: "M4 5h16v11H9l-5 4z" },
   { href: "/membres/admin/lfjmq", label: "LFJMQ", icone: "M5 4h14v4a7 7 0 0 1-14 0zM9 21h6M12 15v6M5 6H3v2a3 3 0 0 0 3 3M19 6h2v2a3 3 0 0 1-3 3" },
   { href: "/membres/admin/sondages", label: "Sondages", icone: "M5 20V10M12 20V4M19 20v-7" },
   { href: "/membres/admin/parcours", label: "Parcours", icone: "M4 19h16M6 15l4-4 3 3 5-6" },
@@ -40,7 +40,7 @@ export function NavDirection() {
                 ref={actif ? actifRef : undefined}
                 href={o.href}
                 aria-current={actif ? "page" : undefined}
-                className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 py-1.5 font-condensed text-sm font-bold uppercase tracking-wide transition-colors active:scale-[0.97] ${
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 py-1.5 font-condensed text-sm font-bold uppercase tracking-wide transition-colors active:scale-[0.97] ${
                   actif ? "bg-rof-or text-black" : "border border-rof-ligne bg-rof-craie text-rof-gris hover:text-rof-texte"
                 }`}
               >

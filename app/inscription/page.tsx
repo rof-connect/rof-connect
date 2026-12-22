@@ -14,7 +14,7 @@ export default async function InscriptionPage({
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 py-10">
-      <div className="mb-2">
+      <div className="-ml-3 mb-2">
         <LanguageToggle locale={locale} />
       </div>
       <p className="font-condensed text-sm uppercase tracking-[0.3em] text-rof-poudre">Royal On Field</p>
@@ -27,8 +27,8 @@ export default async function InscriptionPage({
 
       <FormInscription i={i} typeInitial={type === "entraineur" ? "entraineur" : "athlete"} />
 
-      <p className="mt-6 text-center text-sm text-rof-gris">
-        {i.dejaInscrit} <Link href="/connexion" className="text-rof-poudre">{i.seConnecter}</Link>
+      <p className="mt-6 text-center text-base text-rof-gris">
+        {i.dejaInscrit} <Link href="/connexion" className="inline-flex min-h-11 items-center px-1 text-rof-poudre underline">{i.seConnecter}</Link>
       </p>
     </main>
   );

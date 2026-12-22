@@ -21,6 +21,7 @@ import { FormInviterJoueuse } from "@/components/membres/FormInviterJoueuse";
 import { AccesParents } from "@/components/membres/AccesParents";
 import { accesFamille } from "@/lib/parents";
 import { bouton } from "@/components/ui/boutons";
+import { BoutonDeuxTemps } from "@/components/ui/BoutonDeuxTemps";
 
 const STATUTS = [
   { id: 1, nom: "Prospect" },
@@ -52,9 +53,9 @@ function normaliser(s: string) {
 export default async function JoueursPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; sport?: string; equipe?: string; statut?: string; id?: string; fiche?: string }>;
+  searchParams: Promise<{ q?: string; sport?: string; equipe?: string; statut?: string; id?: string; fiche?: string; n?: string }>;
 }) {
-  const { q = "", sport: sportUrl = "", equipe = "", statut = "", id = "", fiche: ficheFiltre = "" } = await searchParams;
+  const { q = "", sport: sportUrl = "", equipe = "", statut = "", id = "", fiche: ficheFiltre = "", n: nParam = "" } = await searchParams;
   // Sport de gestion mémorisé (Tous / Softball / Baseball) quand aucun filtre de sport n'est demandé dans l'adresse.
   const sportMemorise = await sportAdmin();
   const sport = sportUrl || sportMemorise;
@@ -173,6 +174,9 @@ export default async function JoueursPage({
     const chaine = params.toString();
     return chaine ? `/membres/admin/joueurs?${chaine}` : "/membres/admin/joueurs";
   };
+  // Liste par tranches : 30 joueurs à la fois plutôt qu'une page de 20 écrans.
+  const TRANCHE = 30;
+  const montres = Math.max(TRANCHE, Math.min(2000, Number.parseInt(nParam, 10) || 0));
   const champ = "w-full rounded-xl border border-rof-ligne bg-rof-craie px-3 py-2.5 text-sm text-rof-texte";
   const detail = id ? joueurs[0] : null;
 
@@ -229,9 +233,13 @@ export default async function JoueursPage({
             <form action={archiverJoueuse}>
               <input type="hidden" name="profile_id" value={profileId} />
               <input type="hidden" name="archiver" value={archivee ? "0" : "1"} />
-              <button type="submit" className={`${bouton(archivee ? "succes" : "neutre", "md")} w-full`}>
-                {archivee ? "Désarchiver" : "Archiver"}
-              </button>
+              {archivee ? (
+                <button type="submit" className={`${bouton("succes", "md")} w-full`}>
+                  Désarchiver
+                </button>
+              ) : (
+                <BoutonDeuxTemps libelle="Archiver" confirmer="Confirmer" taille="md" className="w-full" />
+              )}
             </form>
           </div>
         </section>
@@ -290,9 +298,7 @@ export default async function JoueursPage({
                       <span className="font-condensed text-sm font-bold uppercase text-rof-poudre">{team?.name ?? "—"}</span>
                       <form action={retirerDeEquipe}>
                         <input type="hidden" name="team_member_id" value={m.id} />
-                        <button type="submit" className={bouton("danger")}>
-                          Retirer
-                        </button>
+                        <BoutonDeuxTemps libelle="Retirer" confirmer="Confirmer le retrait" variante="danger" />
                       </form>
                     </div>
 
@@ -548,6 +554,8 @@ export default async function JoueursPage({
         <div className="flex gap-2">
           <input
             name="q"
+            type="search"
+            aria-label="Rechercher un joueur"
             defaultValue={q}
             placeholder="Rechercher un nom ou un courriel…"
             className="min-w-0 flex-1 rounded-full border border-rof-ligne bg-rof-blanc px-4 py-2.5 text-rof-texte placeholder:text-rof-gris/60"
@@ -574,10 +582,12 @@ export default async function JoueursPage({
         ))}
       </div>
 
-      <form method="get" className="grid grid-cols-2 gap-2">
+      <details open={Boolean((equipe && equipe !== "aucune" && equipe !== "archivees") || (statut && statut !== "1"))}>
+      <summary className="flex min-h-11 w-fit cursor-pointer items-center text-sm font-semibold text-rof-poudre">Filtrer par équipe ou statut</summary>
+      <form method="get" className="mt-2 grid grid-cols-2 gap-2">
         {q && <input type="hidden" name="q" value={q} />}
         {sportUrl && <input type="hidden" name="sport" value={sportUrl} />}
-        <select name="equipe" defaultValue={equipe === "aucune" || equipe === "archivees" ? "" : equipe} className={champ}>
+        <select name="equipe" aria-label="Équipe" defaultValue={equipe === "aucune" || equipe === "archivees" ? "" : equipe} className={champ}>
           <option value="">Toutes les équipes</option>
           {(teams ?? []).map((t) => (
             <option key={t.id} value={t.id}>
@@ -585,7 +595,7 @@ export default async function JoueursPage({
             </option>
           ))}
         </select>
-        <select name="statut" defaultValue={statut} className={champ}>
+        <select name="statut" aria-label="Statut" defaultValue={statut} className={champ}>
           <option value="">Tous les statuts</option>
           {STATUTS.map((s) => (
             <option key={s.id} value={s.id}>
@@ -597,6 +607,7 @@ export default async function JoueursPage({
           Appliquer les filtres
         </button>
       </form>
+      </details>
 
       <div className="flex items-center justify-between">
         <span className="text-sm text-rof-gris">
@@ -610,7 +621,7 @@ export default async function JoueursPage({
       </div>
 
       <ul className="flex flex-col gap-2">
-        {joueurs.map(([profileId, j]) => {
+        {joueurs.slice(0, montres).map(([profileId, j]) => {
           const actuel = statutEffectif(profileId, statutsJoueuses, j.memberships.map((m) => m.status_id));
           const noms = j.memberships.map((m) => (Array.isArray(m.teams) ? m.teams[0] : m.teams)?.name).filter(Boolean) as string[];
           const suggere = statutSelonNaissance(j.naissance, sportPourAge(profileId, sportsJoueuses, j.memberships.map((m) => (Array.isArray(m.teams) ? m.teams[0] : m.teams)?.sport ?? "")));
@@ -646,6 +657,11 @@ export default async function JoueursPage({
           );
         })}
       </ul>
+      {joueurs.length > montres && (
+        <Link href={lienFiltre({ fiche: ficheFiltre, n: String(montres + TRANCHE) })} scroll={false} className={`${bouton("secondaire", "lg")} w-full`}>
+          Voir plus ({joueurs.length - montres} autres)
+        </Link>
+      )}
       {joueurs.length === 0 && (
         <p className="text-sm text-rof-gris">{filtreActif ? "Aucun joueur ne correspond à ces filtres." : "Aucun joueur pour le moment."}</p>
       )}

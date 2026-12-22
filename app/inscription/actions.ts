@@ -1,15 +1,23 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { envoyerADirection, echapper } from "@/lib/notifier-direction";
 import { definirSportJoueuse } from "@/lib/sport-joueuses";
 import { nomSuspect, piegeRempli, sansLien } from "@/lib/anti-pourriel";
+import { COOKIE_CARTE, preparerCarte } from "@/lib/carte-inscription";
+import { getDictionnaire } from "@/lib/i18n/server";
 
 const NOM_INVALIDE = "Le nom contient des caractères ou un lien non permis. Écris seulement le prénom et le nom.";
 
-export async function inscrireAthlete(formData: FormData) {
+/** Problème à corriger, avec l'étape du formulaire (0, 1 ou 2) où se trouve le champ. */
+export type ErreurInscription = { erreur: string; etape: number };
+
+export async function inscrireAthlete(formData: FormData): Promise<ErreurInscription | undefined> {
+  const { locale } = await getDictionnaire();
+  const erreur = (fr: string, en: string, etape = 0): ErreurInscription => ({ erreur: locale === "en" ? en : fr, etape });
   const fullName = String(formData.get("full_name") ?? "").trim();
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
@@ -24,7 +32,6 @@ export async function inscrireAthlete(formData: FormData) {
   const guardianName = String(formData.get("guardian_name") ?? "").trim();
   const guardianPhone = String(formData.get("guardian_phone") ?? "").trim();
   const guardianEmail = String(formData.get("guardian_email") ?? "").trim();
-  const medicalNotes = String(formData.get("medical_notes") ?? "").trim();
   const photoConsent = formData.get("photo_consent") === "on";
   const sport = String(formData.get("sport") ?? "") === "baseball" ? "baseball" : String(formData.get("sport") ?? "") === "softball" ? "softball" : "";
 
@@ -32,10 +39,10 @@ export async function inscrireAthlete(formData: FormData) {
   if (piegeRempli(formData)) redirect("/inscription/confirmation");
 
   if (!fullName || !email || !password) {
-    redirect("/inscription?erreur=" + encodeURIComponent("Complète au minimum le nom, le courriel et le mot de passe."));
+    return erreur("Complète au minimum le nom, le courriel et le mot de passe.", "Fill in at least the name, email and password.");
   }
   if (nomSuspect(fullName) || nomSuspect(guardianName)) {
-    redirect("/inscription?erreur=" + encodeURIComponent(NOM_INVALIDE));
+    return erreur(NOM_INVALIDE, "The name contains characters or a link that are not allowed. Enter only the first and last name.", nomSuspect(fullName) ? 0 : 2);
   }
 
   const supabase = await createClient();
@@ -46,11 +53,14 @@ export async function inscrireAthlete(formData: FormData) {
   });
 
   if (signUpError || !signUpData.user) {
-    redirect("/inscription?erreur=" + encodeURIComponent(signUpError?.message ?? "Impossible de créer le compte."));
+    return erreur(signUpError?.message ?? "Impossible de créer le compte.", signUpError?.message ?? "The account could not be created.");
   }
 
   if (signUpData.user!.identities?.length === 0) {
-    redirect("/inscription?erreur=" + encodeURIComponent("Ce courriel a déjà un compte. Connecte-toi, puis utilise « Ajouter une autre joueuse » sur la page d'accueil pour inscrire une joueuse de plus (ou « Mot de passe oublié » si tu ne te souviens plus du mot de passe)."));
+    return erreur(
+      "Ce courriel a déjà un compte. Connecte-toi, puis utilise « Ajouter une autre joueuse » sur la page d'accueil pour inscrire une joueuse de plus (ou « Mot de passe oublié » si tu ne te souviens plus du mot de passe).",
+      "This email already has an account. Log in, then use “Add another player” on the home page to register one more player (or “Forgot password” if you no longer remember it).",
+    );
   }
 
   const admin = createAdminClient();
@@ -65,12 +75,11 @@ export async function inscrireAthlete(formData: FormData) {
     guardian_name: guardianName || null,
     guardian_phone: guardianPhone || null,
     guardian_email: guardianEmail || null,
-    medical_notes: medicalNotes || null,
     photo_consent: photoConsent,
   });
 
   if (athleteDetailsError) {
-    redirect("/inscription?erreur=" + encodeURIComponent("Compte créé, mais la fiche n'a pas pu être complétée. Contacte un entraîneur."));
+    return erreur("Compte créé, mais la fiche n'a pas pu être complétée. Contacte un entraîneur.", "Account created, but the player profile could not be completed. Contact a coach.");
   }
 
   if (sport) await definirSportJoueuse(profileId, sport); // sport choisi à l'inscription : la Direction peut le changer
@@ -94,6 +103,13 @@ export async function inscrireAthlete(formData: FormData) {
       `</table></div></div>`,
   );
 
+  (await cookies()).set(COOKIE_CARTE, preparerCarte(fullName, sport, position), {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    maxAge: 15 * 60,
+    path: "/inscription",
+  });
   redirect("/inscription/confirmation");
 }
 

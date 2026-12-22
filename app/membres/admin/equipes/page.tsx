@@ -7,6 +7,7 @@ import { chargerGroupes } from "@/lib/groupes";
 import { sportAdmin } from "@/lib/sport-admin";
 import { SelecteurSportAdmin } from "@/components/membres/SelecteurSportAdmin";
 import { bouton } from "@/components/ui/boutons";
+import { BoutonDeuxTemps } from "@/components/ui/BoutonDeuxTemps";
 
 const LABEL_OPTION: Record<string, string> = {
   ete: "Été",
@@ -74,7 +75,11 @@ export default async function GestionEquipesPage({
       </div>
 
       {!voirArchives && (
-        <form action={creerEquipe} className="mt-6 flex flex-col gap-3 rounded-xl border border-rof-ligne bg-rof-blanc p-4">
+        <details className="mt-6 rounded-xl border border-rof-ligne bg-rof-blanc p-4">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center [&::-webkit-details-marker]:hidden">
+          <span className={bouton("primaire", "md")}>+ Créer une équipe</span>
+        </summary>
+        <form action={creerEquipe} className="mt-3 flex flex-col gap-3">
           <input type="hidden" name="org_id" value={org?.id ?? ""} />
           <div>
             <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-rof-gris">Nom de l&apos;équipe</p>
@@ -119,11 +124,12 @@ export default async function GestionEquipesPage({
             Créer l&apos;équipe
           </button>
         </form>
+        </details>
       )}
 
       {!voirArchives && (
         <details className="mt-4 rounded-xl border border-rof-ligne bg-rof-blanc p-4">
-          <summary className="cursor-pointer font-condensed text-sm font-bold uppercase tracking-wide text-rof-poudre">Créer un groupe (non affiché comme équipe)</summary>
+          <summary className="cursor-pointer py-2 font-condensed text-sm font-bold uppercase tracking-wide text-rof-poudre">Créer un groupe (non affiché comme équipe)</summary>
           <p className="mt-2 text-xs text-rof-gris">
             Un groupe sert aux entraînements, à la communication ou aux événements spéciaux : il a ses membres, son agenda, ses messages et ses documents, mais il n&apos;apparaît jamais sur le site public ni dans les effectifs.
           </p>
@@ -144,15 +150,6 @@ export default async function GestionEquipesPage({
           </form>
         </details>
       )}
-
-      <div className="mt-4 flex flex-wrap gap-2">
-        <a href={`/api/export/joueurs?type=equipes${sportFiltre ? `&sport=${sportFiltre}` : ""}`} className={bouton("secondaire", "md")}>
-          Exporter toutes les équipes (CSV)
-        </a>
-        <a href={`/api/export/joueurs?type=groupes${sportFiltre ? `&sport=${sportFiltre}` : ""}`} className={bouton("neutre", "md")}>
-          Exporter tous les groupes (CSV)
-        </a>
-      </div>
 
       <div className="mt-6 flex items-center justify-between">
         <h2 className="font-condensed text-lg font-bold uppercase tracking-wide text-rof-poudre">
@@ -178,7 +175,7 @@ export default async function GestionEquipesPage({
                     <div key={t.id} className="rounded-xl border border-rof-ligne bg-rof-blanc p-4">
                       <div className="flex items-center justify-between">
                         <div>
-                          <Link href={`/membres/admin/equipes/${t.id}`} className="font-condensed text-lg font-semibold uppercase text-rof-texte hover:text-rof-or">
+                          <Link href={`/membres/admin/equipes/${t.id}`} className="inline-flex min-h-11 items-center font-condensed text-lg font-semibold uppercase text-rof-texte hover:text-rof-or">
                             {t.name}
                           </Link>
                           <p className="text-sm text-rof-gris">
@@ -197,14 +194,14 @@ export default async function GestionEquipesPage({
                         ) : (
                           <form action={archiverEquipe}>
                             <input type="hidden" name="team_id" value={t.id} />
-                            <button type="submit" className={bouton("neutre")}>
-                              Archiver
-                            </button>
+                            <BoutonDeuxTemps libelle="Archiver" confirmer="Confirmer" />
                           </form>
                         )}
                       </div>
                       {liste.length > 0 && (
-                        <ul className="mt-3 flex flex-wrap gap-1.5 border-t border-rof-ligne pt-3">
+                        <details className="mt-1">
+                        <summary className="cursor-pointer py-3 text-sm font-semibold text-rof-poudre">Voir les noms</summary>
+                        <ul className="flex flex-wrap gap-1.5">
                           {liste.sort((a, b) => a.localeCompare(b)).map((nom, i) => (
                             <li
                               key={i}
@@ -214,6 +211,7 @@ export default async function GestionEquipesPage({
                             </li>
                           ))}
                         </ul>
+                        </details>
                       )}
                     </div>
                   );
@@ -232,7 +230,7 @@ export default async function GestionEquipesPage({
                   <div key={t.id} className="rounded-xl border border-dashed border-rof-ligne bg-rof-blanc p-4">
                     <div className="flex items-center justify-between">
                       <div>
-                        <Link href={`/membres/admin/equipes/${t.id}`} className="font-condensed text-lg font-semibold uppercase text-rof-texte hover:text-rof-or">
+                        <Link href={`/membres/admin/equipes/${t.id}`} className="inline-flex min-h-11 items-center font-condensed text-lg font-semibold uppercase text-rof-texte hover:text-rof-or">
                           {t.name}
                         </Link>
                         <p className="text-sm text-rof-gris">
@@ -247,7 +245,7 @@ export default async function GestionEquipesPage({
                       ) : (
                         <form action={archiverEquipe}>
                           <input type="hidden" name="team_id" value={t.id} />
-                          <button type="submit" className={bouton("neutre")}>Archiver</button>
+                          <BoutonDeuxTemps libelle="Archiver" confirmer="Confirmer" />
                         </form>
                       )}
                     </div>
@@ -262,6 +260,15 @@ export default async function GestionEquipesPage({
             {voirArchives ? "Aucune équipe archivée." : "Aucune équipe active."}
           </p>
         )}
+      </div>
+
+      <div className="mt-8 flex flex-wrap gap-2">
+        <a href={`/api/export/joueurs?type=equipes${sportFiltre ? `&sport=${sportFiltre}` : ""}`} className={bouton("secondaire", "md")}>
+          Exporter toutes les équipes (CSV)
+        </a>
+        <a href={`/api/export/joueurs?type=groupes${sportFiltre ? `&sport=${sportFiltre}` : ""}`} className={bouton("neutre", "md")}>
+          Exporter tous les groupes (CSV)
+        </a>
       </div>
     </main>
   );

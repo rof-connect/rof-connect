@@ -44,7 +44,7 @@ export function AgendaCalendrier({ jours, aujourdhui, debut, fin }: { jours: Jou
   const du = lire(choisi);
   const jourChoisi = parDate.get(choisi);
   const prochain = jours.find((j) => j.date > choisi);
-  const fleche = "flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-rof-ligne text-lg text-rof-poudre active:scale-95";
+  const fleche = "flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-rof-ligne text-lg text-rof-poudre active:scale-95";
 
   return (
     <div className="flex flex-col gap-4">
@@ -92,7 +92,7 @@ export function AgendaCalendrier({ jours, aujourdhui, debut, fin }: { jours: Jou
 
         {choisi !== aujourdhui && (
           <div className="mt-2 text-center">
-            <button type="button" onClick={() => setChoisi(aujourdhui)} className="min-h-9 rounded-full border border-rof-ligne px-4 font-condensed text-sm font-bold uppercase tracking-wide text-rof-poudre">
+            <button type="button" onClick={() => setChoisi(aujourdhui)} className="min-h-11 rounded-full border border-rof-ligne px-4 font-condensed text-sm font-bold uppercase tracking-wide text-rof-poudre">
               Revenir à aujourd&apos;hui
             </button>
           </div>
@@ -113,7 +113,7 @@ export function AgendaCalendrier({ jours, aujourdhui, debut, fin }: { jours: Jou
           <div className="flex flex-col items-start gap-3 rounded-2xl border border-rof-ligne bg-rof-blanc p-4">
             <p className="text-sm text-rof-gris">Rien de prévu cette journée.</p>
             {prochain && (
-              <button type="button" onClick={() => setChoisi(prochain.date)} className="min-h-10 rounded-full bg-rof-or px-4 font-condensed text-sm font-bold uppercase tracking-wide text-black">
+              <button type="button" onClick={() => setChoisi(prochain.date)} className="min-h-11 rounded-full bg-rof-or px-4 font-condensed text-sm font-bold uppercase tracking-wide text-black">
                 Prochaine activité : {longue(prochain.date).toLowerCase()} →
               </button>
             )}

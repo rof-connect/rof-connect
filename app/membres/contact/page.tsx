@@ -33,10 +33,10 @@ export default function ContactPage() {
         </p>
         <p className="text-sm text-rof-texte">Cet investissement vous suivra au cours des processus importants.</p>
         <div className="flex flex-col gap-1 text-sm">
-          <a href="mailto:aurelie@athlete-centre.ca" className="w-fit text-rof-poudre underline">
+          <a href="mailto:aurelie@athlete-centre.ca" className="inline-flex min-h-11 w-fit items-center text-base text-rof-poudre underline">
             aurelie@athlete-centre.ca
           </a>
-          <a href="https://www.athlete-centre.ca" target="_blank" rel="noreferrer" className="w-fit text-rof-poudre underline">
+          <a href="https://www.athlete-centre.ca" target="_blank" rel="noreferrer" className="inline-flex min-h-11 w-fit items-center text-base text-rof-poudre underline">
             www.athlete-centre.ca
           </a>
         </div>
@@ -66,7 +66,7 @@ export default function ContactPage() {
               <p className="font-condensed text-lg font-bold uppercase text-rof-texte">{p.nom}</p>
               <p className="text-sm text-rof-gris">{p.titre}</p>
               {p.tel && (
-                <a href={`tel:+1${p.tel.replace(/\D/g, "")}`} className="text-sm text-rof-poudre underline">
+                <a href={`tel:+1${p.tel.replace(/\D/g, "")}`} className="inline-flex min-h-11 w-fit items-center text-base text-rof-poudre underline">
                   {p.tel}
                 </a>
               )}
@@ -74,7 +74,7 @@ export default function ContactPage() {
             </div>
           ))}
         </div>
-        <a href="mailto:royal@lentrepotdubaseball.com" className="w-fit text-sm text-rof-poudre underline">
+        <a href="mailto:royal@lentrepotdubaseball.com" className="inline-flex min-h-11 w-fit items-center text-base text-rof-poudre underline">
           royal@lentrepotdubaseball.com
         </a>
       </section>

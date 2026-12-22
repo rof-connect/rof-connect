@@ -10,8 +10,8 @@ const BASE =
   "transition-colors active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 select-none";
 
 const TAILLES: Record<TailleBouton, string> = {
-  sm: "min-h-8 px-3 py-1.5 text-xs",
-  md: "min-h-10 px-4 py-2 text-sm",
+  sm: "min-h-10 px-3 py-1.5 text-xs",
+  md: "min-h-11 px-4 py-2 text-sm",
   lg: "min-h-12 px-6 py-3 text-base",
 };
 

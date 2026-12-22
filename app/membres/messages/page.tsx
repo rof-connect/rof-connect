@@ -1,5 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
 import { Messagerie } from "@/components/membres/Messagerie";
+import { comparerEquipes } from "@/lib/equipes";
+
+const nomEquipe = (m: { teams: unknown }) => ((Array.isArray(m.teams) ? m.teams[0] : m.teams) as { name?: string } | null)?.name ?? "";
 
 export default async function MessagesPage() {
   const supabase = await createClient();
@@ -17,7 +20,7 @@ export default async function MessagesPage() {
     .eq("teams.archived", false);
 
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-10 px-5 py-10">
+    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4 px-5 py-10">
       <div>
         <p className="font-condensed text-sm uppercase tracking-[0.3em] text-rof-poudre">Espace membres</p>
         <h1 className="mt-1 font-condensed text-3xl font-bold uppercase text-rof-texte">Messages</h1>
@@ -27,7 +30,7 @@ export default async function MessagesPage() {
         <p className="text-sm text-rof-gris">Aucune équipe assignée pour le moment.</p>
       )}
 
-      {(memberships ?? []).map((m) => {
+      {[...(memberships ?? [])].sort((a, b) => comparerEquipes({ name: nomEquipe(a) }, { name: nomEquipe(b) })).map((m) => {
         const team = Array.isArray(m.teams) ? m.teams[0] : m.teams;
         const estStaff = estAdmin || m.role_in_team === "coach";
         return (
@@ -35,6 +38,7 @@ export default async function MessagesPage() {
             key={m.team_id}
             teamId={m.team_id}
             teamName={team?.name ?? ""}
+            repliee={(memberships ?? []).length > 2}
             estStaff={estStaff}
             monId={user!.id}
             monNom={profile?.full_name ?? user!.email ?? "Moi"}
@@ -48,12 +52,14 @@ export default async function MessagesPage() {
 async function EquipeMessages({
   teamId,
   teamName,
+  repliee,
   estStaff,
   monId,
   monNom,
 }: {
   teamId: string;
   teamName: string;
+  repliee: boolean;
   estStaff: boolean;
   monId: string;
   monNom: string;
@@ -73,10 +79,23 @@ async function EquipeMessages({
     });
   }
 
+  const contenu = <Messagerie teamId={teamId} estStaff={estStaff} monId={monId} monNom={monNom} roster={roster} />;
+  if (repliee) {
+    return (
+      <details className="rounded-2xl border border-rof-ligne bg-rof-blanc">
+        <summary className="flex min-h-14 cursor-pointer items-center justify-between gap-3 px-4 font-condensed text-lg font-bold uppercase tracking-wide text-white">
+          {teamName}
+          <span aria-hidden="true" className="text-xl text-rof-poudre">›</span>
+        </summary>
+        <div className="border-t border-rof-ligne p-4">{contenu}</div>
+      </details>
+    );
+  }
+
   return (
     <section className="flex flex-col gap-4">
       <h2 className="font-condensed text-xl font-bold uppercase tracking-wide text-white">{teamName}</h2>
-      <Messagerie teamId={teamId} estStaff={estStaff} monId={monId} monNom={monNom} roster={roster} />
+      {contenu}
     </section>
   );
 }

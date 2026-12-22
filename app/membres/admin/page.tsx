@@ -122,10 +122,10 @@ export default async function DirectionPage() {
   };
 
   const aFaire = [
-    { n: aGerer.length, texte: "prospect(s) à accepter", href: "#prospects" },
-    { n: nbMessagesEnAttente, texte: "conversation(s) privée(s) en attente", href: "/membres/admin/conversations" },
-    { n: nbParcoursNouveaux ?? 0, texte: "questionnaire(s) de parcours à traiter", href: "/membres/admin/parcours" },
-    { n: sansFiche, texte: "fiche(s) de joueur incomplète(s)", href: "/membres/admin/joueurs?fiche=incomplete" },
+    { n: aGerer.length, texte: aGerer.length > 1 ? "prospects à accepter" : "prospect à accepter", href: "#prospects" },
+    { n: nbMessagesEnAttente, texte: nbMessagesEnAttente > 1 ? "conversations privées en attente" : "conversation privée en attente", href: "/membres/admin/conversations" },
+    { n: nbParcoursNouveaux ?? 0, texte: (nbParcoursNouveaux ?? 0) > 1 ? "questionnaires de parcours à traiter" : "questionnaire de parcours à traiter", href: "/membres/admin/parcours?statut=nouveau" },
+    { n: sansFiche, texte: sansFiche > 1 ? "fiches de joueurs incomplètes" : "fiche de joueur incomplète", href: "/membres/admin/joueurs?fiche=incomplete" },
   ].filter((t) => t.n > 0);
 
   return (
@@ -163,33 +163,25 @@ export default async function DirectionPage() {
 
       <section>
         <h2 className="mb-2 font-condensed text-sm font-bold uppercase tracking-[0.2em] text-rof-gris">Gérer</h2>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <TuileMenu href="/membres/admin/joueurs" titre="Joueurs" sous={`${nbComptes ?? total} inscrits`} icone={ICONES.joueurs} />
           <TuileMenu href="/membres/admin/equipes" titre="Équipes" sous={`${(teams ?? []).length} actives`} icone={ICONES.equipes} />
-          <TuileMenu href="/membres/admin/statuts" titre="Statuts" sous="Charte d'âge" icone={ICONES.statuts} />
           <TuileMenu href="/membres/admin/messages" titre="Message à tous" sous="Accueil des membres" icone={ICONES.messages} />
+          <TuileMenu href="/membres/admin/parcours" titre="Parcours NCAA" sous="Questionnaires" icone={ICONES.parcours} pastille={nbParcoursNouveaux ?? 0} />
+        </div>
+        <Repli titre="Plus d'outils" sous="Statuts, sondages, infolettre, comptes, connexions, export">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <TuileMenu href="/membres/admin/statuts" titre="Statuts" sous="Charte d'âge" icone={ICONES.statuts} />
           <TuileMenu href="/membres/admin/sondages" titre="Sondages" sous="Créer et suivre" icone={ICONES.sondages} />
-          <TuileMenu
-            href="/membres/admin/parcours"
-            titre="Parcours NCAA"
-            sous="Questionnaires"
-            icone={ICONES.parcours}
-            pastille={nbParcoursNouveaux ?? 0}
-          />
           <TuileMenu href="/membres/admin/infolettre" titre="Infolettre" sous="Abonnés" icone={ICONES.infolettre} />
           <TuileMenu href="/membres/admin/comptes" titre="Comptes" sous="Entraîneurs, direction" icone={ICONES.comptes} />
           <TuileMenu href="/membres/admin/connexions" titre="Connexions" sous="Activité récente" icone={ICONES.connexions} />
           <TuileMenu href="/api/export/joueurs" titre="Export CSV" sous="Tous les joueurs" icone={ICONES.export} externe />
-        </div>
+          </div>
+        </Repli>
       </section>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Tuile n={nbComptes ?? total} l="Joueurs inscrits" />
-        <Tuile n={(teams ?? []).length} l="Équipes actives" />
-        <Tuile n={consentements} l="Consentements photo" couleur="text-rof-gazon" />
-        <Tuile n={sansFiche} l="Fiches incomplètes" couleur={sansFiche > 0 ? "text-rof-rouge" : "text-rof-gazon"} />
-      </div>
-
+      {aGerer.length > 0 && (
       <div id="prospects">
         <div className="mb-2 flex items-end justify-between gap-3">
           <h3 className="font-condensed text-xl font-bold uppercase tracking-wide text-rof-poudre">
@@ -228,9 +220,18 @@ export default async function DirectionPage() {
               </div>
             );
           })}
-          {aGerer.length === 0 && <p className="text-sm text-rof-gris">Aucune nouvelle connexion à gérer.</p>}
           {aGerer.length > 10 && <p className="text-xs text-rof-gris">+ {aGerer.length - 10} autres : « Voir tous ».</p>}
         </div>
+      </div>
+      )}
+
+      <Repli titre="Chiffres et activité" sous="Totaux, dernières connexions, effectifs, pipeline des âges">
+        <div className="flex flex-col gap-7">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Tuile n={nbComptes ?? total} l="Joueurs inscrits" />
+        <Tuile n={(teams ?? []).length} l="Équipes actives" />
+        <Tuile n={consentements} l="Consentements photo" couleur="text-rof-gazon" />
+        <Tuile n={sansFiche} l="Fiches incomplètes" couleur={sansFiche > 0 ? "text-rof-rouge" : "text-rof-gazon"} />
       </div>
 
       <div>
@@ -284,8 +285,27 @@ export default async function DirectionPage() {
         <h3 className="mb-2 font-condensed text-xl font-bold uppercase tracking-wide text-rof-poudre">Pipeline de développement</h3>
         <PipelineSport titre="Toutes les joueuses" parStatut={pipeline.parStatut} total={pipeline.total} />
       </div>
-
+        </div>
+      </Repli>
     </main>
+  );
+}
+
+/** Section repliée : l'essentiel reste en vue, le reste est à un toucher. */
+function Repli({ titre, sous, children }: { titre: string; sous: string; children: React.ReactNode }) {
+  return (
+    <details className="group mt-3 rounded-2xl border border-rof-ligne bg-rof-blanc">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 p-4 [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0">
+          <span className="block font-condensed text-lg font-bold uppercase text-rof-texte">{titre}</span>
+          <span className="block text-xs text-rof-gris">{sous}</span>
+        </span>
+        <span aria-hidden="true" className="text-xl text-rof-poudre transition-transform group-open:rotate-90">
+          ›
+        </span>
+      </summary>
+      <div className="border-t border-rof-ligne p-4">{children}</div>
+    </details>
   );
 }
 

@@ -29,7 +29,7 @@ const FR: { titre: string; maj: string; retour: string; intro: string; sections:
         "Compte : nom, courriel et mot de passe. Le mot de passe est conservé sous forme chiffrée : personne ne peut le lire.",
         "Athlète : date de naissance, sport, équipe, positions, lance et frappe, numéro de chandail et, si saisis, taille, école, ville, année de graduation, photo et liens GameChanger ou FieldLevel.",
         "Parent ou tuteur : nom, téléphone et courriel.",
-        "Santé : allergies et notes médicales. Ce champ est facultatif.",
+        "Santé : allergies et notes médicales. Ce champ est facultatif et n'est pas demandé à l'inscription.",
         "Utilisation de ROF Connect : présences, messages, réponses aux sondages et documents.",
         "Questionnaire de parcours : date de naissance, études, niveau d'anglais, projets sportifs et scolaires, coordonnées du parent.",
         "Infolettre : courriel et sport choisi.",
@@ -86,7 +86,7 @@ const FR: { titre: string; maj: string; retour: string; intro: string; sections:
     {
       titre: "Témoins (cookies)",
       texte: [
-        "Le site utilise les témoins nécessaires à la connexion et au choix de la langue. Il n'utilise pas de témoins publicitaires. Les contenus intégrés de services externes peuvent en déposer.",
+        "Le site utilise les témoins nécessaires à l'inscription, à la connexion et au choix de la langue. Il n'utilise pas de témoins publicitaires. Les contenus intégrés de services externes peuvent en déposer.",
       ],
     },
     {
@@ -127,7 +127,7 @@ const EN: typeof FR = {
         "Account: name, email and password. The password is stored encrypted: nobody can read it.",
         "Athlete: date of birth, sport, team, positions, throwing and batting hand, jersey number and, if entered, height, school, city, graduation year, photo and GameChanger or FieldLevel links.",
         "Parent or guardian: name, phone and email.",
-        "Health: allergies and medical notes. This field is optional.",
+        "Health: allergies and medical notes. This field is optional and is not requested at sign-up.",
         "Use of ROF Connect: attendance, messages, poll answers and documents.",
         "Pathway questionnaire: date of birth, studies, English level, athletic and academic plans, parent contact details.",
         "Newsletter: email and chosen sport.",
@@ -184,7 +184,7 @@ const EN: typeof FR = {
     {
       titre: "Cookies",
       texte: [
-        "The site uses the cookies needed to sign in and to remember your language. It does not use advertising cookies. Embedded content from external services may set its own.",
+        "The site uses the cookies needed to sign up, to sign in and to remember your language. It does not use advertising cookies. Embedded content from external services may set its own.",
       ],
     },
     {

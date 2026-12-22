@@ -24,7 +24,7 @@ export function SelecteurJoueuse({
         name="profile_id"
         defaultValue={actuelId}
         onChange={() => formRef.current?.requestSubmit()}
-        className="max-w-[9.5rem] truncate rounded-full border border-rof-royal bg-rof-royal-sombre px-3 py-1 font-condensed text-xs font-semibold uppercase tracking-wide text-rof-poudre"
+        className="-my-2 min-h-11 w-full max-w-[9.5rem] truncate rounded-full border border-rof-royal bg-rof-royal-sombre px-3 py-1 font-condensed text-sm font-semibold uppercase tracking-wide text-rof-poudre"
       >
         {membres.map((m) => (
           <option key={m.id} value={m.id}>

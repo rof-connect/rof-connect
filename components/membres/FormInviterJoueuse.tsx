@@ -26,7 +26,7 @@ export function FormInviterJoueuse({ equipes }: { equipes: Equipe[] }) {
         <input
           name="full_name"
           required
-          placeholder="Ex. : Bella Di Peco"
+          placeholder="Ex. : Jade Tremblay"
           className="w-full rounded-lg border border-rof-ligne bg-rof-craie px-3 py-2 text-rof-texte placeholder:text-rof-gris/60"
         />
       </div>

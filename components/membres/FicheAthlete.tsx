@@ -10,6 +10,7 @@ import { parcoursOuvert } from "@/lib/statuts";
 import { presentationDe } from "@/lib/presentation";
 import { CartePresentation } from "@/components/membres/CartePresentation";
 import { FormPhotoProfil } from "@/components/membres/FormPhotoProfil";
+import { completudeFiche } from "@/lib/completude-fiche";
 import { bouton } from "@/components/ui/boutons";
 
 type Resultat = {
@@ -46,6 +47,7 @@ export async function FicheAthlete({
   locale,
   mode,
   apercu = false,
+  modifierOuvert = false,
 }: {
   client: SupabaseClient;
   profileId: string;
@@ -54,6 +56,7 @@ export async function FicheAthlete({
   mode: "moi" | "staff";
   /** Direction : voir la fiche exactement comme la joueuse la voit, en lecture seule (aucun formulaire actif). */
   apercu?: boolean;
+  modifierOuvert?: boolean; // ouvre le formulaire tout de suite (lien « compléter mon profil »)
 }) {
   const vue = mode === "moi" || apercu; // contenu tel que la joueuse le voit
   const editable = mode === "moi" && !apercu; // formulaires actifs
@@ -142,6 +145,7 @@ export async function FicheAthlete({
     fiche?.bats ? `${f.frappe} : ${fiche.bats}` : null,
   ].filter(Boolean);
   const pct = stats.total ? Math.round((stats.oui / stats.total) * 100) : null;
+  const completude = vue ? completudeFiche(fiche, Boolean(photoUrl), locale) : null;
   const notes = fiche?.medical_notes?.trim() ?? "";
 
   return (
@@ -186,7 +190,28 @@ export async function FicheAthlete({
         {mode === "staff" && <p className="mt-2 text-xs text-rof-gris">{f.fichePrivee}</p>}
       </div>
 
-      <section className={`${carte} border-rof-or`}>
+      {completude && completude.pct < 100 && (
+        <section className={`${carte} border-rof-or`}>
+          <div className="flex items-baseline justify-between gap-3">
+            <p className={`${titreSection} text-rof-or`}>{locale === "en" ? "My profile" : "Mon profil"}</p>
+            <p className="font-condensed text-2xl font-bold text-rof-texte">{completude.pct} %</p>
+          </div>
+          <div aria-hidden className="mt-2 h-2 overflow-hidden rounded-full bg-rof-ligne">
+            <div className="h-full rounded-full bg-rof-or" style={{ width: `${completude.pct}%` }} />
+          </div>
+          <p className="mt-2 text-sm text-rof-gris">
+            {locale === "en" ? "Still to add: " : "À ajouter : "}
+            {completude.manque.join(", ")}.
+          </p>
+          {editable && completude.manque.some((x) => x !== "photo") && (
+            <Link href="/membres/moi?modifier=1#modifier" className={`${bouton("primaire", "md")} mt-3`}>
+              {locale === "en" ? "Complete my profile" : "Compléter mon profil"}
+            </Link>
+          )}
+        </section>
+      )}
+
+      <section className={`${carte} ${bilan ? "border-rof-or" : ""}`}>
         <p className={`${titreSection} text-rof-or`}>{f.parcours}</p>
         {bilan ? (
           <>
@@ -243,7 +268,7 @@ export async function FicheAthlete({
             <p className="mt-1 text-sm text-rof-gris">{f.aucunParcours}</p>
             <Link
               href="/membres/parcours"
-              className={`${bouton("primaire", "md")} mt-3`}
+              className={`${bouton("secondaire", "md")} mt-3`}
             >
               {f.faireParcours}
             </Link>
@@ -327,9 +352,15 @@ export async function FicheAthlete({
       {vue && <CartePresentation reglages={presentation} lectureSeule={!editable} />}
 
       {editable && (
-        <details className={carte}>
-          <summary className="cursor-pointer font-condensed text-sm font-bold uppercase tracking-wide text-rof-poudre">{f.modifier}</summary>
+        <details id="modifier" open={modifierOuvert} className={`${carte} scroll-mt-20`}>
+          <summary className="cursor-pointer py-2 font-condensed text-sm font-bold uppercase tracking-wide text-rof-poudre">{f.modifier}</summary>
           <form action={modifierMaFiche} className="mt-3 flex flex-col gap-3">
+            {!fiche?.birth_date && (
+              <label className="flex flex-col gap-1 text-xs text-rof-gris">
+                {f.naissance}
+                <input name="birth_date" type="date" className={champ} />
+              </label>
+            )}
             <div className="flex flex-col gap-1 text-xs text-rof-gris">
               <span>{f.positions}</span>
               {[0, 1, 2].map((n) => (
@@ -371,6 +402,13 @@ export async function FicheAthlete({
               {locale === "en" ? "Parent / guardian phone" : "Téléphone du parent"}
               <input name="guardian_phone" type="tel" defaultValue={fiche?.guardian_phone ?? ""} maxLength={30} autoComplete="tel" placeholder="450 555-1234" className={champ} />
             </label>
+            {ouvert && (
+              // Demandé seulement une fois la joueuse acceptée, jamais à l'inscription (Loi 25).
+              <label className="flex flex-col gap-1 text-xs text-rof-gris">
+                {locale === "en" ? "Allergies / medical info (optional, seen by the Direction and coaches)" : "Allergies / infos médicales (facultatif, vu par la Direction et les entraîneurs)"}
+                <textarea name="medical_notes" defaultValue={notes} maxLength={500} rows={2} className={champ} />
+              </label>
+            )}
             {(["instagram", "youtube", "x"] as const).map((r) => (
               <label key={r} className="flex flex-col gap-1 text-xs text-rof-gris">
                 {r === "x" ? "X" : r === "youtube" ? "YouTube" : "Instagram"}

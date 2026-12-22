@@ -59,8 +59,8 @@ export default async function EquipePage() {
       <h1 className="mt-1 font-condensed text-3xl font-bold uppercase text-rof-texte">{h.equipeTitre}</h1>
       <div className="mt-6 flex flex-col gap-3">
         <CarteHub href="/membres/gc" titre={t.nav.gc} description={h.gcDesc} />
-        <CarteHub titre={t.nav.videos} description={h.videosDesc} bientot={h.bientot} />
         <CarteHub href="/membres/plans" titre={h.plansTitre} description={h.plansDesc} />
+        <CarteHub titre={t.nav.videos} description={h.videosDesc} bientot={h.bientot} />
         <CarteHub titre={t.nav.signaux} description={h.signauxDesc} bientot={h.bientot} />
       </div>
 
