@@ -76,6 +76,8 @@ export default async function PlansPage() {
         <CarteHub href="/membres/sprint" titre="Programme sprint" description="6 semaines · 2 × 30 min · animations de chaque exercice" />
       )}
 
+      <CarteHub href="/membres/bras" titre="Programme de bras" description="8 semaines à la maison · 3 séances par semaine · vidéo de chaque exercice" />
+
       <h2 className="mt-2 font-condensed text-sm font-bold uppercase tracking-[0.2em] text-rof-or">Entraînement physique ({plans.length})</h2>
       {plans.length === 0 && (
         <p className="rounded-xl border border-rof-ligne bg-rof-blanc p-4 text-sm text-rof-gris">Aucun plan d&apos;entraînement publié pour le moment.</p>

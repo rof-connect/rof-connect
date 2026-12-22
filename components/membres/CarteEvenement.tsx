@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import { marquerComplete, repondre, supprimerEvenement } from "@/app/membres/agenda/actions";
 import { bouton } from "@/components/ui/boutons";
 import { Animation } from "@/components/membres/ProgrammeSprint";
+import { VideoExercice } from "@/components/membres/VideoExercice";
+import type { Video } from "@/lib/programme-bras";
 
 const TYPES_EVENEMENT: Record<string, string> = {
   Pratique: "border-rof-gazon/50 bg-rof-gazon/10 text-rof-gazon",
@@ -14,7 +16,7 @@ const TYPES_EVENEMENT: Record<string, string> = {
 };
 
 type Athlete = { id: string; nom: string };
-export type ExerciceProgramme = { code: string; nom: string; series: string; description: string; url?: string | null; anim?: string | null };
+export type ExerciceProgramme = { code: string; nom: string; series: string; description: string; url?: string | null; anim?: string | null; video?: Video | null };
 export type BlocProgramme = { titre: string; info?: string; exercices: ExerciceProgramme[] };
 
 export function CarteEvenement({
@@ -39,6 +41,7 @@ export function CarteEvenement({
   profilId,
   completionLocale = false,
   lienProgramme,
+  libelleProgramme = "▶ Ouvrir le programme avec les animations",
   lienGuide,
 }: {
   id: string;
@@ -62,6 +65,7 @@ export function CarteEvenement({
   profilId?: string; // pour mémoriser les étapes cochées de cette personne sur l'appareil
   completionLocale?: boolean; // séance générée par l'app : « complété » gardé sur l'appareil
   lienProgramme?: string; // lien vers la page complète du programme (animations)
+  libelleProgramme?: string;
   lienGuide?: string; // guide du programme (charges, progression)
 }) {
   const aCompleter = mode === "completer";
@@ -182,7 +186,7 @@ export function CarteEvenement({
 
       {lienProgramme && (
         <Link href={lienProgramme} className={`${bouton("accent", "md")} mt-3 w-full`}>
-          ▶ Ouvrir le programme avec les animations
+          {libelleProgramme}
         </Link>
       )}
 
@@ -385,9 +389,10 @@ export function BlocsProgramme({
                         <span className="mr-2 rounded bg-rof-or px-1.5 py-0.5 text-sm text-black">{e.code}</span>
                         {e.nom}
                       </p>
-                      <span className="shrink-0 rounded-full border border-rof-or/70 px-3 py-0.5 font-condensed text-sm font-bold text-rof-or">{e.series}</span>
+                      <span className="max-w-[55%] shrink-0 rounded-2xl border border-rof-or/70 px-3 py-0.5 text-center font-condensed text-sm font-bold text-rof-or">{e.series}</span>
                     </div>
                     <p className="mt-2 text-sm leading-relaxed text-rof-gris">{e.description}</p>
+                    {e.video && <VideoExercice video={e.video} nom={e.nom} />}
                     <label className={`mt-3 flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border px-3 font-condensed text-sm font-bold uppercase tracking-wide ${faite ? "border-rof-gazon/60 bg-rof-gazon/10 text-rof-gazon" : "border-rof-ligne text-rof-texte"}`}>
                       <input type="checkbox" checked={faite} onChange={() => basculerEtape(cleEtape)} className="h-5 w-5 accent-[#4FB477]" />
                       {faite ? "✓ Étape faite" : "Cocher quand c'est fait"}
