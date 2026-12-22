@@ -18,6 +18,8 @@ import { chargerStatutsJoueuses, statutEffectif, statutSelonNaissance } from "@/
 import { FormCreerJoueuse } from "@/components/membres/FormCreerJoueuse";
 import { ImportJoueurs } from "@/components/membres/ImportJoueurs";
 import { FormInviterJoueuse } from "@/components/membres/FormInviterJoueuse";
+import { AccesParents } from "@/components/membres/AccesParents";
+import { accesFamille } from "@/lib/parents";
 import { bouton } from "@/components/ui/boutons";
 
 const STATUTS = [
@@ -194,6 +196,7 @@ export default async function JoueursPage({
     const equipesDisponibles = (teams ?? []).filter((t) => !equipesActuelles.has(t.id) && (!sportDeLaJoueuse || t.sport === sportDeLaJoueuse));
     const actuel = statutEffectif(profileId, statutsJoueuses, j.memberships.map((m) => m.status_id));
     const archivee = archivees.has(profileId);
+    const acces = await accesFamille(profileId);
 
     return (
       <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4 px-5 py-6">
@@ -334,6 +337,10 @@ export default async function JoueursPage({
                 </button>
               </form>
             )}
+        </Section>
+
+        <Section titre="Parents et accès" resume={acces?.parents.length ? `Compte principal + ${acces.parents.length} parent(s)` : "Ajouter un deuxième parent"}>
+          <AccesParents profileId={profileId} principal={acces?.principal ?? null} parents={acces?.parents ?? []} />
         </Section>
 
         <Section titre="Fiche d'inscription" resume="Naissance, positions, parent, santé, réseaux">

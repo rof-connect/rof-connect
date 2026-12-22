@@ -13,6 +13,7 @@ import { cheminPhotoProfil } from "@/lib/photo-profil";
 import { definirNumeros } from "@/lib/numeros-chandail";
 import { chargerSportsJoueuses, definirSportJoueuse, sportPourAge, verifierSportEquipe } from "@/lib/sport-joueuses";
 import { presentationDe, majPresentation } from "@/lib/presentation";
+import { ajouterParent, renvoyerAcces, retirerAcces } from "@/lib/parents";
 
 const STATUT_PAR_LABEL: Record<string, number> = {
   prospect: 1,
@@ -315,6 +316,18 @@ export async function creerProfilJoueuse(formData: FormData) {
 
   revalidatePath("/membres/admin/joueurs");
   return { ok: true, erreur: null };
+}
+
+/** Deuxième parent : ajouter son accès, le lui renvoyer ou le retirer. */
+export async function gererAccesParent(formData: FormData): Promise<{ ok: boolean; message: string }> {
+  if (!(await verifierAdmin())) return { ok: false, message: "Non autorisé." };
+  const profileId = String(formData.get("profile_id") ?? "");
+  const parentId = String(formData.get("parent_id") ?? "");
+  const geste = String(formData.get("geste") ?? "ajouter");
+  const res =
+    geste === "renvoyer" ? await renvoyerAcces(profileId, parentId) : geste === "retirer" ? await retirerAcces(profileId, parentId) : await ajouterParent(profileId, String(formData.get("email") ?? ""));
+  revalidatePath("/membres/admin/joueurs");
+  return res;
 }
 
 export async function modifierJoueuse(formData: FormData) {
