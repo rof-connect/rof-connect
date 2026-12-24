@@ -717,6 +717,8 @@ html:has(.v2){scroll-behavior:smooth}
 .v2 footer .footer-affil li{background:#fff;border-radius:4px;padding:4px 8px;display:flex;align-items:center}
 .v2 footer .footer-affil img{height:26px;width:auto;max-width:64px;object-fit:contain;filter:grayscale(1);opacity:.9}
 @media (max-width:600px){.v2 footer .footer-affil{justify-content:flex-start}}
+/* Le drapeau du Québec garde ses couleurs parmi les logos en niveaux de gris */
+.v2 .logos-affiliations li img[src*="drapeau-quebec"],.v2 footer .footer-affil img[src*="drapeau-quebec"]{filter:none;opacity:1}
 
 /* V5 : parcours académique sur une ligne (4 colonnes égales), 2 x 2 en tablette, 1 colonne en téléphone */
 .v2 .acad{grid-template-columns:repeat(4,1fr);align-items:stretch}

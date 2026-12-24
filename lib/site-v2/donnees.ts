@@ -266,7 +266,7 @@ export const PARTENAIRES_LOGOS: { nom: string; src: string; gris?: boolean }[] =
 export const AFFILIATIONS_LOGOS: { nom: string; src: string; sports?: Sport[] }[] = [
   { nom: "Little League Canada", src: "/partenaires/n-little-league.png" },
   { nom: "Softball Canada", src: "/partenaires/n-softball-canada.png", sports: ["softball"] },
-  { nom: "Softball Québec", src: "/partenaires/n-softball-quebec.png", sports: ["softball"] },
+  { nom: "Québec", src: "/partenaires/drapeau-quebec.svg", sports: ["softball"] },
   { nom: "USA Softball", src: "/partenaires/n-usa-softball.png", sports: ["softball"] },
   { nom: "Babe Ruth Softball", src: "/partenaires/n-babe-ruth-softball.png", sports: ["softball"] },
   { nom: "Alliance Fastpitch", src: "/partenaires/n-alliance-fastpitch.png", sports: ["softball"] },
