@@ -69,6 +69,9 @@ function Test({
   const pct = echelle(serie.map((r) => r.valeur), rep, def.plusBas);
   const nom = en ? def.nomEn : def.nom;
   const mois = (d: string) => date(d, { month: "short", year: "numeric" });
+  // Deux séances le même mois (ex. 4 et 19 déc.) : on ajoute le jour pour les distinguer.
+  const quand = (d: string) =>
+    serie.filter((r) => r.date_test.slice(0, 7) === d.slice(0, 7)).length > 1 ? date(d, { day: "numeric", month: "short", year: "numeric" }) : mois(d);
   const elite = en ? "Elite" : "Élite";
 
   return (
@@ -113,7 +116,7 @@ function Test({
           const recent = r === actuel;
           return (
             <li key={r.date_test} className="grid grid-cols-[4.75rem_1fr_4.75rem] items-center gap-2">
-              <span className={`text-xs ${recent ? "font-semibold text-rof-texte" : "text-rof-gris"}`}>{mois(r.date_test)}</span>
+              <span className={`whitespace-nowrap text-xs ${recent ? "font-semibold text-rof-texte" : "text-rof-gris"}`}>{quand(r.date_test)}</span>
               {/* Sans repère (changement de vitesse), pas de barre : plus long ne voudrait pas dire meilleur. */}
               {rep ? (
                 <span aria-hidden="true" className="relative block h-3 rounded-r bg-rof-ligne">
