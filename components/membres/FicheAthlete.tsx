@@ -12,6 +12,8 @@ import { CartePresentation } from "@/components/membres/CartePresentation";
 import { FormPhotoProfil } from "@/components/membres/FormPhotoProfil";
 import { completudeFiche } from "@/lib/completude-fiche";
 import { bouton } from "@/components/ui/boutons";
+import { ResultatsTests } from "@/components/membres/ResultatsTests";
+import { chargerTests } from "@/lib/tests-physiques";
 
 type Resultat = {
   repere?: number;
@@ -114,6 +116,8 @@ export async function FicheAthlete({
     liensDe(profileId),
     vue ? presentationDe(profileId) : Promise.resolve(null),
   ]);
+  // Tests physiques : réservés à la joueuse et à la Direction. Jamais lus pour un entraîneur (mode « staff »).
+  const tests = vue ? ((await chargerTests(client, profileId)) ?? []) : [];
   const nom = profile?.full_name || profile?.email || "";
   const initiales = nom
     .split(/\s+/)
@@ -210,6 +214,8 @@ export async function FicheAthlete({
           )}
         </section>
       )}
+
+      <ResultatsTests resultats={tests} locale={locale} />
 
       <section className={`${carte} ${bilan ? "border-rof-or" : ""}`}>
         <p className={`${titreSection} text-rof-or`}>{f.parcours}</p>

@@ -22,6 +22,8 @@ import { AccesParents } from "@/components/membres/AccesParents";
 import { accesFamille } from "@/lib/parents";
 import { bouton } from "@/components/ui/boutons";
 import { BoutonDeuxTemps } from "@/components/ui/BoutonDeuxTemps";
+import { GestionTests } from "@/components/membres/GestionTests";
+import { chargerTests } from "@/lib/tests-physiques";
 
 const STATUTS = [
   { id: 1, nom: "Prospect" },
@@ -201,6 +203,8 @@ export default async function JoueursPage({
     const actuel = statutEffectif(profileId, statutsJoueuses, j.memberships.map((m) => m.status_id));
     const archivee = archivees.has(profileId);
     const acces = await accesFamille(profileId);
+    const tests = await chargerTests(supabase, profileId);
+    const nbSeances = new Set((tests ?? []).map((r) => r.date_test)).size;
 
     return (
       <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4 px-5 py-6">
@@ -343,6 +347,14 @@ export default async function JoueursPage({
                 </button>
               </form>
             )}
+        </Section>
+
+        <Section titre="Tests" resume={nbSeances ? `${nbSeances} séance(s)` : "Aucun résultat"}>
+          {tests ? (
+            <GestionTests profileId={profileId} resultats={tests} categorieParDefaut={actuel >= 10 ? "18U" : actuel >= 8 ? "16U" : "14U"} />
+          ) : (
+            <p className="text-sm text-rof-gris">La table des tests n&apos;est pas encore créée dans la base de données.</p>
+          )}
         </Section>
 
         <Section titre="Parents et accès" resume={acces?.parents.length ? `Compte principal + ${acces.parents.length} parent(s)` : "Ajouter un deuxième parent"}>
