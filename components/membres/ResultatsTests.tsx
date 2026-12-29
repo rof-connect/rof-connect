@@ -2,18 +2,26 @@
 import { REPERES, TESTS, type DefTest, type Resultat } from "@/lib/tests-physiques";
 
 // La couleur rouge n'est volontairement pas utilisée devant les joueuses.
-const POS_STD = 40, POS_ELITE = 75;
 
-/** Position 0-100 : la droite est toujours meilleure, que le test soit un temps ou une vitesse. */
-function position(v: number, [std, elite]: [number, number]) {
-  return Math.min(98, Math.max(2, POS_STD + ((v - std) / (elite - std)) * (POS_ELITE - POS_STD)));
+/**
+ * Échelle commune à toutes les séances d'un test : plus la barre est longue, meilleur est le résultat
+ * (pour un temps, l'échelle est inversée). Elle couvre les résultats et les repères, pour que
+ * les débutantes voient aussi leur progression.
+ */
+function echelle(valeurs: number[], rep: [number, number] | undefined, plusBas?: boolean) {
+  const sens = plusBas ? -1 : 1;
+  const points = [...valeurs, ...(rep ?? [])].map((v) => v * sens);
+  const min = Math.min(...points), max = Math.max(...points);
+  const etendue = Math.max(max - min, rep ? Math.abs(rep[1] - rep[0]) * 2 : Math.abs(max) * 0.1);
+  const bas = min - etendue * 0.35, haut = max + etendue * 0.1;
+  return (v: number) => ((v * sens - bas) / (haut - bas)) * 100;
 }
 
 export function ResultatsTests({ resultats, locale }: { resultats: Resultat[]; locale: string }) {
   if (!resultats.length) return null;
   const en = locale === "en";
-  const jour = (d: string) =>
-    new Date(d + "T12:00:00").toLocaleDateString(en ? "en-CA" : "fr-CA", { day: "numeric", month: "short", year: "numeric" });
+  const loc = en ? "en-CA" : "fr-CA";
+  const date = (d: string, options: Intl.DateTimeFormatOptions) => new Date(d + "T12:00:00").toLocaleDateString(loc, options);
   const tri = [...resultats].sort((a, b) => a.date_test.localeCompare(b.date_test));
   const dernier = tri[tri.length - 1];
   const passes = TESTS.map((def) => ({ def, serie: tri.filter((r) => r.test === def.cle) })).filter((t) => t.serie.length);
@@ -24,76 +32,97 @@ export function ResultatsTests({ resultats, locale }: { resultats: Resultat[]; l
         {en ? "My tests" : "Mes tests"}
       </h2>
       <p className="mt-1 text-sm text-rof-gris">
-        {en ? "Latest session" : "Dernière séance"} : {jour(dernier.date_test)} · {en ? "Benchmarks" : "Repères"} {dernier.categorie}.{" "}
-        {en ? "The further right the bar goes, the better the result." : "Plus la barre va vers la droite, meilleur est le résultat."}
+        {en ? "Latest session" : "Dernière séance"} : {date(dernier.date_test, { day: "numeric", month: "short", year: "numeric" })} ·{" "}
+        {en ? "Benchmarks" : "Repères"} {dernier.categorie}.{" "}
+        {en ? "The longer the bar, the better the result." : "Plus la barre est longue, meilleur est le résultat."}
       </p>
-      <div className="mt-4 grid gap-5">
-        {passes.map(({ def, serie }) => {
-          const r = serie[serie.length - 1];
-          const rep = REPERES[r.categorie][def.cle];
-          const nom = en ? def.nomEn : def.nom;
-          const txt = `${r.valeur.toFixed(def.dec)} ${def.unite}`;
-          const dec = def.unite === "s" ? 2 : 0;
-          const elite = en ? "Elite" : "Élite";
-          return (
-            <div key={def.cle}>
-              <div className="flex items-baseline justify-between gap-3">
-                <span className="font-semibold text-rof-texte">{nom}</span>
-                <span className="font-condensed text-2xl font-bold text-rof-texte">{txt}</span>
-              </div>
-              {/* Test non refait à la dernière séance : on date la valeur pour qu'elle n'ait pas l'air récente. */}
-              {r.date_test !== dernier.date_test && (
-                <p className="text-xs text-rof-gris">
-                  {jour(r.date_test)}
-                  {r.categorie !== dernier.categorie && ` · ${en ? "Benchmarks" : "Repères"} ${r.categorie}`}
-                </p>
-              )}
-              {rep && (
-                <>
-                  <div role="img" aria-label={`${nom} : ${txt}. Standard ${rep[0]}, ${elite} ${rep[1]}.`} className="relative mt-1.5 mb-1 h-2.5 rounded-full bg-rof-ligne">
-                    <div className="h-full rounded-full bg-rof-poudre" style={{ width: `${position(r.valeur, rep)}%` }} />
-                    {[POS_STD, POS_ELITE].map((p) => (
-                      <div key={p} className="absolute -top-[3px] h-4 w-0.5 bg-rof-or" style={{ left: `${p}%` }} />
-                    ))}
-                  </div>
-                  <div aria-hidden="true" className="relative h-4 text-[11px] text-rof-gris">
-                    <span className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: `${POS_STD}%` }}>Standard {rep[0].toFixed(dec)}</span>
-                    <span className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: `${POS_ELITE}%` }}>{elite} {rep[1].toFixed(dec)}</span>
-                  </div>
-                </>
-              )}
-              {serie.length > 1 && <Progression serie={serie} def={def} jour={jour} nom={nom} />}
-            </div>
-          );
-        })}
+      <div className="mt-4 flex flex-col divide-y divide-rof-ligne">
+        {passes.map(({ def, serie }) => (
+          <Test key={def.cle} def={def} serie={serie} categorie={dernier.categorie} en={en} date={date} />
+        ))}
       </div>
-      <p className="mt-4 text-[11px] text-rof-gris">
+      <p className="mt-3 text-[11px] text-rof-gris">
         {en
-          ? "Indicative benchmarks from published sources and ROF estimates. They help you track your progress."
-          : "Repères indicatifs, tirés de sources publiées et d'estimations ROF. Ils servent à suivre ta progression."}
+          ? "Gold lines are indicative benchmarks from published sources and ROF estimates. They help you track your progress."
+          : "Les traits dorés sont des repères indicatifs, tirés de sources publiées et d'estimations ROF. Ils servent à suivre ta progression."}
       </p>
     </section>
   );
 }
 
-function Progression({ serie, def, jour, nom }: { serie: Resultat[]; def: DefTest; jour: (d: string) => string; nom: string }) {
-  const v = serie.map((r) => r.valeur);
-  const min = Math.min(...v), e = Math.max(...v) - min || 1;
-  const x = (i: number) => 14 + (i * 272) / (v.length - 1);
-  // Comme la barre : vers le haut, c'est toujours mieux.
-  const y = (n: number) => {
-    const p = (n - min) / e;
-    return 10 + (def.plusBas ? p : 1 - p) * 34;
-  };
+function Test({
+  def,
+  serie,
+  categorie,
+  en,
+  date,
+}: {
+  def: DefTest;
+  serie: Resultat[];
+  categorie: Resultat["categorie"];
+  en: boolean;
+  date: (d: string, options: Intl.DateTimeFormatOptions) => string;
+}) {
+  const actuel = serie[serie.length - 1];
+  const premier = serie[0];
+  const rep = REPERES[actuel.categorie][def.cle];
+  const pct = echelle(serie.map((r) => r.valeur), rep, def.plusBas);
+  const nom = en ? def.nomEn : def.nom;
+  const mois = (d: string) => date(d, { month: "short", year: "numeric" });
+  const elite = en ? "Elite" : "Élite";
+
   return (
-    <svg viewBox="0 0 300 66" width="100%" role="img" className="mt-2.5 block max-w-sm"
-      aria-label={`${nom} : ${serie.map((r) => `${jour(r.date_test)}, ${r.valeur.toFixed(def.dec)} ${def.unite}`).join(" ; ")}`}>
-      <polyline fill="none" stroke="var(--rof-poudre)" strokeWidth="2" points={v.map((n, i) => `${x(i)},${y(n)}`).join(" ")} />
-      {v.map((n, i) => (
-        <circle key={i} cx={x(i)} cy={y(n)} r="4" fill={i === v.length - 1 ? "var(--rof-or)" : "var(--rof-poudre)"} />
-      ))}
-      <text x="4" y="62" fontSize="10" fill="var(--rof-gris)">{jour(serie[0].date_test)}</text>
-      <text x="296" y="62" fontSize="10" fill="var(--rof-gris)" textAnchor="end">{jour(serie[serie.length - 1].date_test)}</text>
-    </svg>
+    <div className="py-4 first:pt-0 last:pb-0">
+      <h3 className="font-condensed text-xl font-bold uppercase text-rof-texte">{nom}</h3>
+      {serie.length > 1 && <Progres def={def} avant={premier} apres={actuel} depuis={mois(premier.date_test)} en={en} />}
+      <ul className="mt-2 flex flex-col gap-1.5">
+        {serie.map((r) => {
+          const recent = r === actuel;
+          return (
+            <li key={r.date_test} className="grid grid-cols-[4.75rem_1fr_4.75rem] items-center gap-2">
+              <span className={`text-xs ${recent ? "font-semibold text-rof-texte" : "text-rof-gris"}`}>{mois(r.date_test)}</span>
+              {/* Sans repère (changement de vitesse), pas de barre : plus long ne voudrait pas dire meilleur. */}
+              {rep ? (
+                <span aria-hidden="true" className="relative block h-3 rounded-r bg-rof-ligne">
+                  <span className={`block h-full rounded-r ${recent ? "bg-rof-poudre" : "bg-rof-poudre/45"}`} style={{ width: `${pct(r.valeur)}%` }} />
+                  {rep.map((v) => <span key={v} className="absolute -top-0.5 h-4 w-0.5 bg-rof-or" style={{ left: `${pct(v)}%` }} />)}
+                </span>
+              ) : (
+                <span />
+              )}
+              <span className={`whitespace-nowrap text-right font-condensed tabular-nums ${recent ? "text-xl font-bold text-rof-texte" : "text-base text-rof-gris"}`}>
+                {r.valeur.toFixed(def.dec)} {def.unite}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      {rep && (
+        <p className="mt-1.5 text-[11px] text-rof-gris">
+          Standard {rep[0].toFixed(def.unite === "s" ? 2 : 0)} {def.unite} · {elite} {rep[1].toFixed(def.unite === "s" ? 2 : 0)} {def.unite}
+          {actuel.categorie !== categorie && ` (${actuel.categorie})`}
+        </p>
+      )}
+    </div>
   );
+}
+
+/** Une phrase : de combien le résultat a changé depuis la première séance. */
+function Progres({ def, avant, apres, depuis, en }: { def: DefTest; avant: Resultat; apres: Resultat; depuis: string; en: boolean }) {
+  const ecart = Number((apres.valeur - avant.valeur).toFixed(def.dec));
+  const taille = `${Math.abs(ecart).toFixed(def.dec)} ${def.unite}`;
+  // Changement de vitesse : aller plus vite n'est pas forcément mieux, on donne seulement l'écart.
+  const mieux = def.cle !== "changement" && (def.plusBas ? ecart < 0 : ecart > 0);
+  const temps = def.unite === "s";
+  let texte: string;
+  if (ecart === 0) texte = en ? `Same as ${depuis}` : `Pareil qu'en ${depuis}`;
+  else if (mieux)
+    texte = en
+      ? `▲ ${taille} ${temps ? "faster" : "harder"} than ${depuis}`
+      : `▲ ${taille} ${temps ? "plus vite" : "de plus"} qu'en ${depuis}`;
+  else
+    texte = en
+      ? `${taille} ${ecart > 0 ? "more" : "less"} than ${depuis}`
+      : `${taille} ${ecart > 0 ? "de plus" : "de moins"} qu'en ${depuis}`;
+  return <p className={`text-sm font-semibold ${mieux ? "text-rof-gazon" : "text-rof-gris"}`}>{texte}</p>;
 }
