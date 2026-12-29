@@ -41,6 +41,13 @@ export function ResultatsTests({ resultats, locale }: { resultats: Resultat[]; l
                 <span className="font-semibold text-rof-texte">{nom}</span>
                 <span className="font-condensed text-2xl font-bold text-rof-texte">{txt}</span>
               </div>
+              {/* Test non refait à la dernière séance : on date la valeur pour qu'elle n'ait pas l'air récente. */}
+              {r.date_test !== dernier.date_test && (
+                <p className="text-xs text-rof-gris">
+                  {jour(r.date_test)}
+                  {r.categorie !== dernier.categorie && ` · ${en ? "Benchmarks" : "Repères"} ${r.categorie}`}
+                </p>
+              )}
               {rep && (
                 <>
                   <div role="img" aria-label={`${nom} : ${txt}. Standard ${rep[0]}, ${elite} ${rep[1]}.`} className="relative mt-1.5 mb-1 h-2.5 rounded-full bg-rof-ligne">
