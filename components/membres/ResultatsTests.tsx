@@ -43,8 +43,8 @@ export function ResultatsTests({ resultats, locale }: { resultats: Resultat[]; l
       </div>
       <p className="mt-3 text-[11px] text-rof-gris">
         {en
-          ? "Gold lines are indicative benchmarks from published sources and ROF estimates. They help you track your progress."
-          : "Les traits dorés sont des repères indicatifs, tirés de sources publiées et d'estimations ROF. Ils servent à suivre ta progression."}
+          ? "Standard and Elite are indicative benchmarks from published sources and ROF estimates. They help you track your progress."
+          : "Standard et Élite sont des repères indicatifs, tirés de sources publiées et d'estimations ROF. Ils servent à suivre ta progression."}
       </p>
     </section>
   );
@@ -75,7 +75,40 @@ function Test({
     <div className="py-4 first:pt-0 last:pb-0">
       <h3 className="font-condensed text-xl font-bold uppercase text-rof-texte">{nom}</h3>
       {serie.length > 1 && <Progres def={def} avant={premier} apres={actuel} depuis={mois(premier.date_test)} en={en} />}
-      <ul className="mt-2 flex flex-col gap-1.5">
+      {rep && (
+        // Les deux repères, nommés au-dessus de leur trait : Standard se termine au trait, Élite y commence.
+        <div className="mt-2 grid h-8 grid-cols-[4.75rem_1fr_4.75rem] gap-2">
+          <div className="relative col-start-2">
+            {[
+              { nom: "Standard", v: rep[0], place: "-translate-x-full border-r-2 pr-1.5 text-right" },
+              { nom: elite, v: rep[1], place: "border-l-2 pl-1.5" },
+            ].map((x, i) => (
+              <p
+                key={x.nom}
+                className={`absolute inset-y-0 whitespace-nowrap border-rof-or text-[11px] leading-4 text-rof-or ${x.place}`}
+                style={{ left: `calc(${pct(x.v)}% ${i ? "- 1px" : "+ 1px"})` }}
+              >
+                <span className="block font-semibold uppercase">{x.nom}</span>
+                <span className="block tabular-nums">
+                  {x.v.toFixed(def.unite === "s" ? 2 : 0)} {def.unite}
+                </span>
+              </p>
+            ))}
+          </div>
+        </div>
+      )}
+      <div className="relative">
+      {rep && (
+        // Les traits traversent toutes les séances, comme des lignes d'arrivée.
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 grid grid-cols-[4.75rem_1fr_4.75rem] gap-2">
+          <div className="relative col-start-2">
+            {rep.map((v) => (
+              <span key={v} className="absolute inset-y-0 -ml-px w-0.5 bg-rof-or" style={{ left: `${pct(v)}%` }} />
+            ))}
+          </div>
+        </div>
+      )}
+      <ul className={`flex flex-col gap-1.5 ${rep ? "" : "mt-2"}`}>
         {serie.map((r) => {
           const recent = r === actuel;
           return (
@@ -85,7 +118,6 @@ function Test({
               {rep ? (
                 <span aria-hidden="true" className="relative block h-3 rounded-r bg-rof-ligne">
                   <span className={`block h-full rounded-r ${recent ? "bg-rof-poudre" : "bg-rof-poudre/45"}`} style={{ width: `${pct(r.valeur)}%` }} />
-                  {rep.map((v) => <span key={v} className="absolute -top-0.5 h-4 w-0.5 bg-rof-or" style={{ left: `${pct(v)}%` }} />)}
                 </span>
               ) : (
                 <span />
@@ -97,10 +129,10 @@ function Test({
           );
         })}
       </ul>
-      {rep && (
+      </div>
+      {rep && actuel.categorie !== categorie && (
         <p className="mt-1.5 text-[11px] text-rof-gris">
-          Standard {rep[0].toFixed(def.unite === "s" ? 2 : 0)} {def.unite} · {elite} {rep[1].toFixed(def.unite === "s" ? 2 : 0)} {def.unite}
-          {actuel.categorie !== categorie && ` (${actuel.categorie})`}
+          {en ? "Benchmarks" : "Repères"} {actuel.categorie}
         </p>
       )}
     </div>
