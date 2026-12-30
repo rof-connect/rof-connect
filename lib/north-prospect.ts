@@ -1,14 +1,16 @@
-import type { CleTest, Resultat } from "@/lib/tests-physiques";
+import { TESTS, type CleTest, type Resultat } from "@/lib/tests-physiques";
 
 /** Page de North Prospect qui reçoit les informations (POST : rien dans l'adresse) et ouvre le profil prérempli. */
 export const RECEPTION_NP = "https://northprospect.ca/api/transfert.php";
 
-/** Tests ROF qui ont un équivalent exact sur North Prospect. Le 5-10-5, le 60 pieds et le changement n'en ont pas. */
-const EQUIVALENTS: Partial<Record<CleTest, "ev" | "arm" | "pop" | "velo">> = {
+/** Tests ROF qui ont un équivalent sur North Prospect. Le 60 pieds va dans « Marbre–1er » (même distance, Nick, 30 déc. 2026). Le changement n'en a pas. */
+const EQUIVALENTS: Partial<Record<CleTest, "ev" | "arm" | "pop" | "velo" | "h1" | "pro5">> = {
   exit_velo: "ev",
   pull_down: "arm",
   pop_time: "pop",
   rapide: "velo",
+  t_60_pieds: "h1",
+  t_5_10_5: "pro5",
 };
 
 const POSITIONS: [RegExp, string][] = [
@@ -22,6 +24,7 @@ const POSITIONS: [RegExp, string][] = [
   [/avant-champ/i, "IF"],
   [/utilitaire|polyvalent/i, "UTL"],
 ];
+const PLUS_BAS = new Set(TESTS.filter((t) => t.plusBas).map((t) => t.cle));
 const COTES: Record<string, string> = { Droite: "R", Gauche: "L", Ambidextre: "S" };
 
 export type InfosNP = {
@@ -62,7 +65,7 @@ export function infosPourNP(j: {
   const meilleurs = new Map<CleTest, Resultat>();
   for (const r of j.tests) {
     const m = meilleurs.get(r.test);
-    if (EQUIVALENTS[r.test] && (!m || (r.test === "pop_time" ? r.valeur < m.valeur : r.valeur > m.valeur))) meilleurs.set(r.test, r);
+    if (EQUIVALENTS[r.test] && (!m || (PLUS_BAS.has(r.test) ? r.valeur < m.valeur : r.valeur > m.valeur))) meilleurs.set(r.test, r);
   }
   // Avant 14 ans, North Prospect demande deux courriels différents : celui du compte et celui du parent.
   const parent = j.moinsDe14 ? j.courrielParent || j.courriel : "";
