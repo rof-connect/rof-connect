@@ -11,6 +11,7 @@ import { chargerSportsJoueuses, sportEffectif } from "@/lib/sport-joueuses";
 import { completudeFiche } from "@/lib/completude-fiche";
 import { urlPhotoProfil } from "@/lib/photo-profil";
 import { bouton as styleBouton } from "@/components/ui/boutons";
+import { CarteApp } from "@/components/membres/AppTelephone";
 
 type EvenementBody = { type?: string; heure?: string | null; lieu?: string | null; mode?: string | null };
 
@@ -158,6 +159,8 @@ export default async function MembresPage() {
           </Link>
         </section>
       )}
+
+      <CarteApp en={locale === "en"} />
 
       {(estAthlete || profile?.role === "member") && (
         <section id="afaire" aria-label={a.aFaire} className="mt-6 rounded-xl border-2 border-rof-or bg-rof-blanc p-4">

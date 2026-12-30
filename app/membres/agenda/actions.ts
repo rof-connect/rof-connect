@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { envoyerCourriel } from "@/lib/resend";
 import { courrielNouvelEvenement } from "@/lib/email-templates";
+import { notifierPlusTard } from "@/lib/notifications-push";
 
 export async function repondre(formData: FormData) {
   const contentId = String(formData.get("content_id") ?? "");
@@ -113,6 +114,12 @@ export async function ajouterEvenement(formData: FormData) {
       destinataires,
       `Nouvel événement — ${titre}`,
       courrielNouvelEvenement(equipe?.name ?? "", titre, dateAffichee, lieu || null),
+    );
+
+    notifierPlusTard(
+      async () => (membres ?? []).map((m) => m.profile_id),
+      { titre: `Nouvel événement : ${titre}`, texte: [dateAffichee, heure, lieu].filter(Boolean).join(" · "), url: "/membres/agenda" },
+      user.id,
     );
   }
 }

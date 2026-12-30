@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { envoyerCourriel } from "@/lib/resend";
 import { courrielNouveauMessage } from "@/lib/email-templates";
+import { notifierPlusTard } from "@/lib/notifications-push";
 
 /**
  * Réponse de la Direction dans une conversation privée.
@@ -33,6 +34,8 @@ export async function repondreConversation(formData: FormData) {
     content: texte,
   });
   if (error) return;
+
+  notifierPlusTard(async () => [joueuseId], { titre: "Nouveau message privé", texte: `De ${moi?.full_name ?? "la Direction"}`, url: "/membres/messages" }, user.id);
 
   const { data: joueuse } = await admin.from("profiles").select("email").eq("id", joueuseId).single();
   if (joueuse?.email && !joueuse.email.endsWith(".test")) {

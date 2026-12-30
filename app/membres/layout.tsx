@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { deconnecter } from "@/app/connexion/actions";
+import { BoutonQuitter } from "@/components/membres/BoutonQuitter";
 import { LogoR } from "@/components/LogoR";
 import { getDictionnaire } from "@/lib/i18n/server";
 import { LanguageToggle } from "@/components/i18n/LanguageToggle";
@@ -44,18 +44,18 @@ export default async function MembresLayout({ children }: { children: React.Reac
               />
             )}
             <LanguageToggle locale={locale} />
-            <form action={deconnecter} className="shrink-0">
-              <button type="submit" className="-my-2 min-h-11 text-sm text-rof-gris underline">
-                {t.nav.quitter}
-              </button>
-            </form>
+            <BoutonQuitter libelle={t.nav.quitter} />
           </div>
         </div>
       </header>
 
       <div className="flex flex-1 flex-col">{children}</div>
 
-      <div className="pb-24" aria-hidden />
+      <div className="px-5 pb-24 text-center">
+        <Link href="/membres/application" className="inline-flex min-h-11 items-center text-sm text-rof-gris underline">
+          {locale === "en" ? "App and notifications" : "Application et notifications"}
+        </Link>
+      </div>
 
       <BarreOnglets
         estAdmin={estAdmin}

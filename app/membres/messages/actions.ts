@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { envoyerCourriel } from "@/lib/resend";
 import { courrielNouveauMessage } from "@/lib/email-templates";
+import { comptesDirection, notifierPlusTard } from "@/lib/notifications-push";
 
 export async function envoyerMessage({
   teamId,
@@ -52,6 +53,13 @@ export async function envoyerMessage({
       const email = (Array.isArray(c.profiles) ? c.profiles[0] : c.profiles)?.email;
       if (email) destinataires.add(email);
     });
+
+    // Sur le téléphone : l'athlète (et sa famille), les coachs, et la Direction quand ce n'est pas elle qui écrit.
+    notifierPlusTard(
+      async () => [threadProfileId, ...(coachs ?? []).map((c) => c.profile_id), ...(await comptesDirection())],
+      { titre: "Nouveau message privé", texte: `De ${profilAuteur?.full_name ?? "un membre"}`, url: "/membres/messages" },
+      user.id,
+    );
 
     await envoyerCourriel(
       Array.from(destinataires),

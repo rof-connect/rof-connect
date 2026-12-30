@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { CATEGORIES, TESTS, type Categorie } from "@/lib/tests-physiques";
+import { notifierPlusTard } from "@/lib/notifications-push";
 
 export type EtatSeance = { ok: boolean; message: string; saisie?: Record<string, string>; essai: number };
 
@@ -73,6 +74,9 @@ export async function enregistrerSeance(precedent: EtatSeance, formData: FormDat
     const retrait = date !== origine ? await ancien : vides.length ? await ancien.in("test", vides) : null;
     if (retrait?.error) return refus("Enregistré, mais d'anciennes valeurs n'ont pas pu être retirées.");
   }
+
+  // Nouvelle séance seulement (pas pour une correction). Aucun chiffre : le texte se lit sur l'écran verrouillé.
+  if (!origine) notifierPlusTard(async () => [profileId], { titre: "Nouveaux résultats de tests", texte: "Ouvre « Mes tests » pour les voir.", url: "/membres/moi" });
 
   rafraichir();
   return { ok: true, message: "Séance enregistrée.", essai };

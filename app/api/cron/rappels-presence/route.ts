@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { envoyerCourriel } from "@/lib/resend";
 import { courrielRappelPresence } from "@/lib/email-templates";
+import { notifierPlusTard } from "@/lib/notifications-push";
 
 type EvenementBody = { heure?: string | null; rappel?: boolean };
 
@@ -39,8 +40,12 @@ export async function GET(request: Request) {
     const { data: reponses } = await admin.from("attendance").select("profile_id").eq("content_id", e.id);
     const ontRepondu = new Set((reponses ?? []).map((r) => r.profile_id));
 
-    const destinataires = (membres ?? [])
-      .filter((m) => !ontRepondu.has(m.profile_id))
+    const sansReponse = (membres ?? []).filter((m) => !ontRepondu.has(m.profile_id));
+    if (sansReponse.length) {
+      notifierPlusTard(async () => sansReponse.map((m) => m.profile_id), { titre: "Confirme ta présence", texte: e.title, url: "/membres/agenda" });
+    }
+
+    const destinataires = sansReponse
       .map((m) => (Array.isArray(m.profiles) ? m.profiles[0] : m.profiles)?.email)
       .filter((email): email is string => !!email);
 

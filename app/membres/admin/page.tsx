@@ -12,6 +12,7 @@ import { chargerGroupes } from "@/lib/groupes";
 import { nbConversationsEnAttente } from "@/lib/conversations-admin";
 import { chargerSportsJoueuses, sportPourAge } from "@/lib/sport-joueuses";
 import { SelecteurSportAdmin } from "@/components/membres/SelecteurSportAdmin";
+import { CarteApp } from "@/components/membres/AppTelephone";
 
 const STATUTS = [
   { id: 1, nom: "Prospect" },
@@ -136,6 +137,10 @@ export default async function DirectionPage() {
           <h1 className="mt-1 font-condensed text-3xl font-bold uppercase text-rof-texte">Tableau de bord</h1>
         </div>
         <SelecteurSportAdmin actif={sportFiltre} retour="/membres/admin" />
+      </div>
+
+      <div className="-mt-4 empty:hidden [&>section]:mt-0">
+        <CarteApp en={false} />
       </div>
 
       <section>
