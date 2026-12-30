@@ -35,7 +35,7 @@ html:has(.lf) { scroll-padding-top: 72px; scroll-behavior: smooth; }
   & .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
   /* En-tête */
-  & .top { position: sticky; top: 0; z-index: 5; background: #fff; color: #14193a; border-bottom: 4px solid var(--gold); }
+  & .top { padding-top: env(safe-area-inset-top); position: sticky; top: 0; z-index: 5; background: #fff; color: #14193a; border-bottom: 4px solid var(--gold); }
   & .top .wrap { display: flex; align-items: center; gap: 16px; padding: 10px max(5vw, 16px); flex-wrap: wrap; }
   & .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; margin-inline-end: auto; }
   & .brand img { width: 48px; height: 48px; border-radius: 50%; }

@@ -131,7 +131,7 @@ export default async function PagePresentation({ params, searchParams }: { param
 
   return (
     <main className="min-h-screen bg-rof-noir text-rof-texte">
-      <header className="sticky top-0 z-10 border-b border-rof-ligne bg-rof-noir/95 backdrop-blur">
+      <header className="pt-[env(safe-area-inset-top)] sticky top-0 z-10 border-b border-rof-ligne bg-rof-noir/95 backdrop-blur">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-5 py-3">
           <span className="font-condensed text-sm font-bold uppercase tracking-[0.3em] text-rof-or">Royal On Field</span>
           <div className="flex items-center gap-3">

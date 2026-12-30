@@ -59,7 +59,7 @@ export function EnteteProgramme({
   const lienNav = "flex min-h-11 items-center rounded-[6px] px-3 text-[15px] text-[#F5F7FA] hover:bg-[#0F1520]";
 
   return (
-    <header className="sticky top-0 z-50 border-b border-[#263247] bg-[#0B0B0D]/95 backdrop-blur">
+    <header className="pt-[env(safe-area-inset-top)] sticky top-0 z-50 border-b border-[#263247] bg-[#0B0B0D]/95 backdrop-blur">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-4 lg:h-16">
         <Link href="/programme" className="flex min-h-11 shrink-0 items-center gap-2" aria-label="Royal On Field">
           <Image src="/logo-r.png" alt="" width={34} height={34} priority />

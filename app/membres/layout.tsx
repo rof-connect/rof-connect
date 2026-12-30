@@ -28,7 +28,7 @@ export default async function MembresLayout({ children }: { children: React.Reac
 
   return (
     <div className="espace-membres flex min-h-screen flex-col bg-rof-noir">
-      <header className="sticky top-0 z-30 border-b border-rof-ligne bg-rof-noir/92 backdrop-blur-sm">
+      <header className="pt-[env(safe-area-inset-top)] sticky top-0 z-30 border-b border-rof-ligne bg-rof-noir/92 backdrop-blur-sm">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-5 py-3">
           <Link href="/membres" className="flex shrink-0 items-center gap-2">
             <LogoR h={28} />

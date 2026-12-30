@@ -50,7 +50,7 @@ export const metadata: Metadata = {
   },
   appleWebApp: {
     capable: true,
-    statusBarStyle: "black-translucent",
+    statusBarStyle: "black", // « black-translucent » glissait l'en-tête sous l'heure de l'iPhone : menu du haut inutilisable
     title: "ROF Connect",
   },
 };
