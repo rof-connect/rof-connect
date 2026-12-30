@@ -64,14 +64,6 @@ async function liensSignes(chemins: string[]): Promise<string[]> {
   return chemins.map((c) => liens.get(c)?.url ?? "");
 }
 
-/** Image de couverture réduite pour la page d'accueil. */
-export async function vignettePresentation(categorie: CategorieId): Promise<string | null> {
-  const manifeste = await chargerManifeste();
-  if (!manifeste) return null;
-  const [url] = await liensSignes([`${DOSSIER}/${manifeste.version}/${categorie}/vignette.webp`]);
-  return url || null;
-}
-
 export async function diaposPresentation(categorie: CategorieId): Promise<string[]> {
   const manifeste = await chargerManifeste();
   if (!manifeste) return [];

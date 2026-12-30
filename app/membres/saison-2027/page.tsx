@@ -4,7 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import { utilisateurCourant } from "@/lib/supabase/session";
 import { getLocale } from "@/lib/i18n/server";
 import { chargerSportsJoueuses, sportEffectif } from "@/lib/sport-joueuses";
-import { CATEGORIES, diaposPresentation, estCategorie } from "@/lib/presentations-saison";
+import { chargerStatutsJoueuses } from "@/lib/statuts";
+import { CATEGORIES, categorieDe, diaposPresentation, estCategorie } from "@/lib/presentations-saison";
 import { Diaporama } from "@/components/membres/Diaporama";
 import { bouton } from "@/components/ui/boutons";
 
@@ -23,7 +24,7 @@ export default async function SaisonPage({ searchParams }: { searchParams: Promi
 
   const [{ data: profile }, { data: memberships }, sports, locale, { c }] = await Promise.all([
     supabase.from("profiles").select("role").eq("id", user.id).single(),
-    supabase.from("team_members").select("teams!inner (sport)").eq("profile_id", user.id).eq("teams.archived", false),
+    supabase.from("team_members").select("status_id, role_in_team, teams!inner (sport)").eq("profile_id", user.id).eq("teams.archived", false),
     chargerSportsJoueuses(),
     getLocale(),
     searchParams,
@@ -33,7 +34,16 @@ export default async function SaisonPage({ searchParams }: { searchParams: Promi
   if (profile?.role !== "admin" && sportEffectif(user.id, sports, sportsEquipes) !== "softball") redirect("/membres");
 
   const en = locale === "en";
-  const categorie = CATEGORIES.find((k) => k.id === (estCategorie(c) ? c : "10u"))!;
+  // Un entraîneur ou la Direction commence à la première catégorie ; une joueuse, à la sienne.
+  let mienne = null;
+  if (!estCategorie(c) && profile?.role === "member" && !(memberships ?? []).some((m) => m.role_in_team === "coach")) {
+    const [{ data: fiche }, statuts] = await Promise.all([
+      supabase.from("athlete_details").select("birth_date").eq("profile_id", user.id).maybeSingle(),
+      chargerStatutsJoueuses(),
+    ]);
+    mienne = categorieDe(Math.max(statuts[user.id] ?? 1, ...(memberships ?? []).map((m) => m.status_id ?? 1)), fiche?.birth_date);
+  }
+  const categorie = CATEGORIES.find((k) => k.id === (estCategorie(c) ? c : (mienne ?? "10u")))!;
   const diapos = await diaposPresentation(categorie.id);
 
   return (

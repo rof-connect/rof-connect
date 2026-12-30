@@ -27,7 +27,7 @@ export function ResultatsTests({ resultats, locale }: { resultats: Resultat[]; l
   const passes = TESTS.map((def) => ({ def, serie: tri.filter((r) => r.test === def.cle) })).filter((t) => t.serie.length);
 
   return (
-    <section aria-labelledby="titre-tests" className="rounded-xl border border-rof-ligne bg-rof-blanc p-4">
+    <section id="tests" aria-labelledby="titre-tests" className="scroll-mt-24 rounded-xl border border-rof-ligne bg-rof-blanc p-4">
       <h2 id="titre-tests" className="font-condensed text-xs font-bold uppercase tracking-[0.2em] text-rof-or">
         {en ? "My tests" : "Mes tests"}
       </h2>

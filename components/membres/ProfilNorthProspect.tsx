@@ -8,7 +8,7 @@ export function ProfilNorthProspect({ infos, moinsDe14, locale }: { infos: Infos
   const en = locale === "en";
   const donnees = JSON.stringify(infos);
   return (
-    <section aria-labelledby="titre-np" className="rounded-xl border border-rof-or bg-rof-blanc p-4">
+    <section id="north-prospect" aria-labelledby="titre-np" className="scroll-mt-24 rounded-xl border border-rof-or bg-rof-blanc p-4">
       <h2 id="titre-np" className="font-condensed text-xs font-bold uppercase tracking-[0.2em] text-rof-or">
         North Prospect
       </h2>

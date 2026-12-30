@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { getDictionnaire } from "@/lib/i18n/server";
+import { AllerAncre } from "@/components/membres/AllerAncre";
 import { CarteHub } from "@/components/membres/CarteHub";
 import { FicheAthlete } from "@/components/membres/FicheAthlete";
 import { FormPhotoProfil } from "@/components/membres/FormPhotoProfil";
@@ -60,6 +61,7 @@ export default async function MoiPage({ searchParams }: { searchParams: Promise<
         {!estAthlete && peutParcours && <CarteHub href="/membres/parcours" titre={t.nav.parcours} description={h.parcoursDesc} />}
         <CarteHub href="/membres/contact" titre={t.nav.contact} description={h.contactDesc} />
       </div>
+      <AllerAncre />
     </main>
   );
 }

@@ -15,10 +15,14 @@ import { urlPhotoProfil } from "@/lib/photo-profil";
 import { bouton as styleBouton } from "@/components/ui/boutons";
 import { CarteApp } from "@/components/membres/AppTelephone";
 import { utilisateurCourant } from "@/lib/supabase/session";
-import { CarteSaison } from "@/components/membres/CarteSaison";
-import { categorieDe, vignettePresentation } from "@/lib/presentations-saison";
 
 type EvenementBody = { type?: string; heure?: string | null; lieu?: string | null; mode?: string | null };
+
+/** Minutes depuis minuit d'une heure écrite à la main (« 18 h 30 – 20 h », « 13h »), pour classer les activités d'une même journée. */
+function minutes(heure: string | null | undefined) {
+  const m = /(\d{1,2})\s*(?:h|:)\s*(\d{2})?/i.exec(heure ?? "");
+  return m ? Number(m[1]) * 60 + Number(m[2] ?? 0) : 24 * 60;
+}
 
 function dateLocale(decalageJours = 0) {
   const d = new Date(Date.now() + decalageJours * 86400000);
@@ -56,7 +60,7 @@ export default async function MembresPage() {
   const dansSeptJours = dateLocale(7);
 
   // Toutes les lectures de l'accueil partent en même temps : la page attend la plus lente, pas leur somme.
-  const [{ data: aVenir }, { data: plans }, completude, sondages, messages, statuts, sports] = await Promise.all([
+  const [{ data: aVenir }, { data: plans }, completude, sondages, messages, statuts, sports, sexes, { data: unTest }] = await Promise.all([
     teamIds.length
       ? supabase
           .from("contents")
@@ -88,24 +92,28 @@ export default async function MembresPage() {
     chargerMessagesTous(locale === "en" ? "en" : "fr"),
     chargerStatutsJoueuses(),
     chargerSportsJoueuses(),
+    chargerSexes(),
+    profile?.role === "member"
+      ? supabase.from("tests_physiques").select("test").eq("player_id", user!.id).limit(1)
+      : { data: null as { test: string }[] | null },
   ]);
 
-  const evenementsReguliers = (aVenir ?? []).filter((e) => ((e.body ?? {}) as EvenementBody).mode !== "completer");
-  const prochain = evenementsReguliers[0] ?? null;
-  const nbSemaine = evenementsReguliers.filter((e) => (e.event_date ?? "") <= dansSeptJours).length;
+  const evenementsReguliers = (aVenir ?? [])
+    .filter((e) => ((e.body ?? {}) as EvenementBody).mode !== "completer")
+    .sort((x, y) => (x.event_date ?? "").localeCompare(y.event_date ?? "") || minutes((x.body as EvenementBody | null)?.heure) - minutes((y.body as EvenementBody | null)?.heure));
+  // L'agenda d'abord : les activités du jour, sinon la prochaine, puis les suivantes.
+  const duJour = evenementsReguliers.filter((e) => e.event_date === aujourdhui);
+  const enVedette = duJour.length ? duJour : evenementsReguliers.slice(0, 1);
+  const ensuite = evenementsReguliers.slice(enVedette.length, enVedette.length + 4);
 
   // À FAIRE : entraînements à compléter (à faire avant leur date, ou en retard depuis moins de 14 jours).
   const aCompleter = (plans ?? []).filter((e) => ((e.body ?? {}) as EvenementBody).mode === "completer");
-  const [{ data: rep }, { data: faits }] = await Promise.all([
-    prochain
-      ? supabase.from("attendance").select("response").eq("content_id", prochain.id).eq("profile_id", user!.id).maybeSingle()
-      : { data: null as { response: string } | null },
-    aCompleter.length
-      ? supabase.from("attendance").select("content_id, response").eq("profile_id", user!.id).in("content_id", aCompleter.map((e) => e.id))
-      : { data: [] as { content_id: string; response: string }[] },
-  ]);
-  const maReponse = (rep?.response as "yes" | "no" | undefined) ?? null;
-  const dejaFaits = new Set((faits ?? []).filter((f) => f.response === "yes").map((f) => f.content_id));
+  const idsPresences = [...enVedette, ...ensuite, ...aCompleter].map((e) => e.id);
+  const { data: presences } = idsPresences.length
+    ? await supabase.from("attendance").select("content_id, response").eq("profile_id", user!.id).in("content_id", idsPresences)
+    : { data: [] as { content_id: string; response: string }[] };
+  const reponses = new Map((presences ?? []).map((r) => [r.content_id, r.response as "yes" | "no"]));
+  const dejaFaits = new Set((presences ?? []).filter((f) => f.response === "yes").map((f) => f.content_id));
   const tachesPlan = aCompleter
     .filter((e) => !dejaFaits.has(e.id))
     .map((e) => ({ id: e.id, title: e.title, event_date: e.event_date ?? "", lieu: ((e.body ?? {}) as EvenementBody).lieu ?? "", enRetard: (e.event_date ?? "") < aujourdhui }));
@@ -122,7 +130,7 @@ export default async function MembresPage() {
   const aSelection = statutPropre > 1 || equipes.some((m) => m.role_in_team === "athlete" && m.status_id > 1);
   // Les joueurs de baseball ont leur propre message d'accueil (sport choisi, sinon sport de leurs équipes).
   const sportMembre = sportEffectif(user!.id, sports, equipes.map((e) => e.team?.sport ?? "").filter(Boolean));
-  const genre = genreDe(sportMembre, (await chargerSexes())[user!.id]);
+  const genre = genreDe(sportMembre, sexes[user!.id]);
   const fr = locale !== "en";
   const baseball = sportMembre === "baseball";
   const messageAccueil = sportMembre === "baseball" ? messages.baseball : aSelection ? messages.selection : messages.prospect;
@@ -131,42 +139,106 @@ export default async function MembresPage() {
     messages.general,
   ].filter((m) => m.trim());
 
-  // Présentation de la saison 2027 (softball) : celle de la catégorie de la joueuse en premier. Un entraîneur les voit toutes.
-  let saison = null;
-  if (sportMembre === "softball") {
-    let categorie = null;
-    if (!equipes.some((e) => e.role_in_team === "coach")) {
-      const { data: naissance } = await supabase.from("athlete_details").select("birth_date").eq("profile_id", user!.id).maybeSingle();
-      categorie = categorieDe(Math.max(statutPropre, ...equipes.map((e) => e.status_id ?? 1)), naissance?.birth_date);
-    }
-    const vignette = await vignettePresentation(categorie ?? "10u");
-    if (vignette) saison = { categorie, vignette };
-  }
+  // Les ajouts récents, en boutons : la présentation (softball), les tests et le profil North Prospect.
+  const aDesTests = Boolean(unTest?.length);
+  const offrirNP = profile?.role === "member" && (aDesTests || equipes.some((e) => e.role_in_team === "athlete" && e.team?.sport === "softball"));
+  const nouveautes = [
+    sportMembre === "softball" && {
+      href: "/membres/saison-2027",
+      titre: fr ? "Présentation de la saison 2027" : "2027 season presentation",
+      detail: fr ? "Sujet à changement" : "Subject to change",
+    },
+    aDesTests && {
+      href: "/membres/moi#tests",
+      titre: fr ? "Mes tests" : "My tests",
+      detail: fr ? "Mes résultats et ma progression" : "My results and progress",
+    },
+    offrirNP && {
+      href: "/membres/moi#north-prospect",
+      titre: "North Prospect",
+      detail: fr ? "Notre partenaire : envoie tes données et entre au classement canadien" : "Our partner: send your data and join the Canadian rankings",
+    },
+  ].filter((n) => n !== false);
 
-  const body = (prochain?.body ?? {}) as EvenementBody;
-  const jourProchain = prochain?.event_date
-    ? prochain.event_date === aujourdhui
-      ? a.aujourdhui
-      : prochain.event_date === demain
-        ? a.demain
-        : new Date(prochain.event_date + "T12:00:00").toLocaleDateString(locale === "en" ? "en-CA" : "fr-CA", {
-            weekday: "long",
-            day: "numeric",
-            month: "long",
-          })
-    : "";
-  const details = [jourProchain, body.heure, body.lieu].filter(Boolean).join(" · ");
+  const langue = locale === "en" ? "en-CA" : "fr-CA";
+  const jourLong = (date: string) => new Date(date + "T12:00:00").toLocaleDateString(langue, { weekday: "long", day: "numeric", month: "long" });
+  const jourRelatif = (date: string) => (date === aujourdhui ? a.aujourdhui : date === demain ? a.demain : jourLong(date));
+  const titreSection = "font-condensed text-xs font-bold uppercase tracking-[0.2em]";
 
   const bouton = "min-h-12 flex-1 rounded-full px-4 py-2.5 font-condensed text-sm font-bold uppercase tracking-wide";
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-5 py-8">
-      <p className="font-condensed text-sm uppercase tracking-[0.3em] text-rof-poudre">{a.kicker}</p>
-      <h1 className="mt-1 font-condensed text-3xl font-bold uppercase text-rof-texte">
-        {m2.bienvenue}, {profile?.full_name || user?.email}
-      </h1>
+      <p className="font-condensed text-sm uppercase tracking-[0.3em] text-rof-poudre">{m2.bienvenue}</p>
+      <h1 className="mt-1 font-condensed text-2xl font-bold uppercase leading-tight text-rof-texte">{profile?.full_name || user?.email}</h1>
 
-      {saison && <CarteSaison categorie={saison.categorie} vignette={saison.vignette} en={locale === "en"} />}
+      <section aria-label={fr ? "Mon agenda" : "My schedule"} className="mt-4 rounded-xl border-2 border-rof-or bg-rof-blanc p-4">
+        <p className={`${titreSection} text-rof-or`}>
+          {a.aujourdhui} · {jourLong(aujourdhui)}
+        </p>
+        {!duJour.length && <p className="mt-1 text-sm text-rof-texte">{fr ? "Rien de prévu aujourd'hui." : "Nothing scheduled today."}</p>}
+        {!evenementsReguliers.length && <p className="mt-1 text-sm text-rof-gris">{a.aucun}</p>}
+
+        {enVedette.map((e) => {
+          const body = (e.body ?? {}) as EvenementBody;
+          const reponse = reponses.get(e.id) ?? null;
+          return (
+            <article key={e.id} className="mt-3 border-t border-rof-ligne pt-3">
+              {!duJour.length && <p className={`${titreSection} text-rof-gris`}>{a.prochain}</p>}
+              <p className="mt-1 font-condensed text-2xl font-bold uppercase leading-tight text-rof-texte">{e.title}</p>
+              <p className="text-sm text-rof-texte">{[jourRelatif(e.event_date ?? ""), body.heure, body.lieu].filter(Boolean).join(" · ")}</p>
+              {teamIds.length > 1 && <p className="text-xs text-rof-gris">{nomEquipe.get(e.team_id)}</p>}
+              {estAthlete && (
+                <div className="mt-3 flex gap-2">
+                  <form action={repondre} className="flex flex-1">
+                    <input type="hidden" name="content_id" value={e.id} />
+                    <input type="hidden" name="response" value="yes" />
+                    <button type="submit" aria-pressed={reponse === "yes"} className={`${bouton} ${reponse === "yes" ? "bg-rof-gazon text-black" : "border border-rof-ligne text-rof-texte"}`}>
+                      {reponse === "yes" ? "✓ " : ""}
+                      {fr ? selonGenre(genre, "Présente", "Présent", "Présent·e") : a.present}
+                    </button>
+                  </form>
+                  <form action={repondre} className="flex flex-1">
+                    <input type="hidden" name="content_id" value={e.id} />
+                    <input type="hidden" name="response" value="no" />
+                    <button type="submit" aria-pressed={reponse === "no"} className={`${bouton} ${reponse === "no" ? "bg-rof-rouge text-white" : "border border-rof-ligne text-rof-texte"}`}>
+                      {reponse === "no" ? "✓ " : ""}
+                      {fr ? selonGenre(genre, "Absente", "Absent", "Absent·e") : a.absent}
+                    </button>
+                  </form>
+                </div>
+              )}
+            </article>
+          );
+        })}
+
+        {ensuite.length > 0 && (
+          <div className="mt-4 border-t border-rof-ligne pt-3">
+            <p className={`${titreSection} text-rof-gris`}>{fr ? "À venir" : "Coming up"}</p>
+            <ul className="mt-1 divide-y divide-rof-ligne">
+              {ensuite.map((e) => (
+                <li key={e.id}>
+                  <Link href="/membres/agenda" className="flex min-h-12 items-center justify-between gap-3 py-2">
+                    <span className="min-w-0">
+                      <span className="block font-condensed text-base font-bold uppercase leading-tight text-rof-texte">{e.title}</span>
+                      <span className="block text-xs text-rof-gris">
+                        {[jourRelatif(e.event_date ?? ""), ((e.body ?? {}) as EvenementBody).heure, teamIds.length > 1 ? nomEquipe.get(e.team_id) : null].filter(Boolean).join(" · ")}
+                      </span>
+                    </span>
+                    <span aria-hidden className={reponses.get(e.id) === "yes" ? "text-rof-gazon" : "text-rof-or"}>
+                      {reponses.get(e.id) === "yes" ? "✓" : "→"}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        <Link href="/membres/agenda" className={`${styleBouton("secondaire", "md")} mt-3 w-full`}>
+          {a.voirAgenda}
+        </Link>
+      </section>
 
       {annonce && (
         <section aria-label={locale === "en" ? "Announcement" : "Annonce"} className="mt-6 rounded-xl border-2 border-rof-or bg-rof-carte-haut p-4">
@@ -181,15 +253,12 @@ export default async function MembresPage() {
         </section>
       )}
 
-      <CarteApp en={locale === "en"} />
-
-      {(estAthlete || profile?.role === "member") && (
+      {(estAthlete || profile?.role === "member") && nbAFaire > 0 && (
         <section id="afaire" aria-label={a.aFaire} className="mt-6 rounded-xl border-2 border-rof-or bg-rof-blanc p-4">
           <div className="flex items-center justify-between gap-3">
             <p className="font-condensed text-sm font-bold uppercase tracking-[0.2em] text-rof-or">{a.aFaire}</p>
-            <span className={`rounded-full px-3 py-0.5 font-condensed text-sm font-bold ${nbAFaire ? "bg-rof-or text-black" : "bg-rof-gazon/20 text-rof-gazon"}`}>{nbAFaire}</span>
+            <span className="rounded-full bg-rof-or px-3 py-0.5 font-condensed text-sm font-bold text-black">{nbAFaire}</span>
           </div>
-          {nbAFaire === 0 && <p className="mt-2 text-sm text-rof-gazon">{locale === "en" ? "All done ✓" : "Tout est fait ✓"}</p>}
           <ul className="mt-3 flex flex-col gap-3">
             {tachesPlan.map((tache) => (
               <li key={tache.id} className="rounded-xl border border-rof-ligne bg-rof-craie p-3">
@@ -248,70 +317,35 @@ export default async function MembresPage() {
         </section>
       )}
 
-      <section className="mt-6 rounded-xl border border-rof-or bg-rof-blanc p-4">
-        <p className="font-condensed text-xs font-bold uppercase tracking-[0.2em] text-rof-or">{a.prochain}</p>
-        {prochain ? (
-          <>
-            <p className="mt-1 font-condensed text-2xl font-bold uppercase text-rof-texte">{prochain.title}</p>
-            <p className="text-sm text-rof-gris">{details}</p>
-            {teamIds.length > 1 && <p className="text-xs text-rof-gris">{nomEquipe.get(prochain.team_id)}</p>}
-            {estAthlete && body.mode === "completer" && (
-              <div className="mt-4 flex flex-col gap-2">
-                <p className={`self-start rounded-full border px-3 py-1 font-condensed text-xs font-bold uppercase tracking-wide ${maReponse === "yes" ? "border-rof-gazon/60 text-rof-gazon" : "border-rof-ligne text-rof-gris"}`}>
-                  {maReponse === "yes" ? "✓ Complété" : "Non complété"}
-                </p>
-                <form action={marquerComplete} className="flex">
-                  <input type="hidden" name="content_id" value={prochain.id} />
-                  <input type="hidden" name="fait" value={maReponse === "yes" ? "0" : "1"} />
-                  <button type="submit" className={`${bouton} ${maReponse === "yes" ? "border border-rof-ligne text-rof-texte" : "bg-rof-or text-black"}`}>
-                    {maReponse === "yes" ? "Annuler" : "✓ J'ai complété cet entraînement"}
-                  </button>
-                </form>
-              </div>
-            )}
-            {estAthlete && body.mode !== "completer" && (
-              <div className="mt-4 flex gap-2">
-                <form action={repondre} className="flex flex-1">
-                  <input type="hidden" name="content_id" value={prochain.id} />
-                  <input type="hidden" name="response" value="yes" />
-                  <button
-                    type="submit"
-                    aria-pressed={maReponse === "yes"}
-                    className={`${bouton} ${maReponse === "yes" ? "bg-rof-gazon text-black" : "border border-rof-ligne text-rof-texte"}`}
-                  >
-                    {maReponse === "yes" ? "✓ " : ""}
-                    {fr ? selonGenre(genre, "Présente", "Présent", "Présent·e") : a.present}
-                  </button>
-                </form>
-                <form action={repondre} className="flex flex-1">
-                  <input type="hidden" name="content_id" value={prochain.id} />
-                  <input type="hidden" name="response" value="no" />
-                  <button
-                    type="submit"
-                    aria-pressed={maReponse === "no"}
-                    className={`${bouton} ${maReponse === "no" ? "bg-rof-rouge text-white" : "border border-rof-ligne text-rof-texte"}`}
-                  >
-                    {maReponse === "no" ? "✓ " : ""}
-                    {fr ? selonGenre(genre, "Absente", "Absent", "Absent·e") : a.absent}
-                  </button>
-                </form>
-              </div>
-            )}
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-              <Link href="/membres/agenda" className={styleBouton("secondaire")}>
-                {a.voirAgenda}
+      {nouveautes.length > 0 && (
+        <section className="mt-6">
+          <p className={`${titreSection} text-rof-gris`}>{fr ? "Nouveau" : "New"}</p>
+          <div className="mt-2 flex flex-col gap-2">
+            {nouveautes.map((n) => (
+              <Link key={n.href} href={n.href} className="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-rof-ligne bg-rof-blanc px-4 py-3 hover:border-rof-or active:scale-[0.99]">
+                <span className="min-w-0">
+                  <span className="block font-condensed text-lg font-bold uppercase leading-tight text-rof-texte">{n.titre}</span>
+                  <span className="block text-xs text-rof-gris">{n.detail}</span>
+                </span>
+                <span aria-hidden className="text-rof-or">→</span>
               </Link>
-              <span className="text-xs text-rof-gris">
-                {locale === "en"
-                  ? `${nbSemaine} event${nbSemaine === 1 ? "" : "s"} in the next 7 days`
-                  : `${nbSemaine} événement${nbSemaine > 1 ? "s" : ""} dans les 7 prochains jours`}
-              </span>
-            </div>
-          </>
-        ) : (
-          <p className="mt-1 text-sm text-rof-gris">{a.aucun}</p>
-        )}
-      </section>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {messagesAffiches.length > 0 && (
+        <section className="mt-6 flex flex-col gap-2 rounded-xl border border-rof-ligne bg-rof-blanc p-4">
+          <p className="font-condensed text-xs font-bold uppercase tracking-[0.2em] text-rof-or">{m2.messageATous}</p>
+          {messagesAffiches.map((m, i) => (
+            <p key={i} className="whitespace-pre-line text-base text-rof-texte">
+              {m}
+            </p>
+          ))}
+        </section>
+      )}
+
+      <CarteApp en={locale === "en"} />
 
       <section className="mt-6">
         <p className="font-condensed text-xs font-bold uppercase tracking-[0.2em] text-rof-gris">{a.acces}</p>
@@ -339,17 +373,6 @@ export default async function MembresPage() {
           ))}
         </div>
       </section>
-
-      {messagesAffiches.length > 0 && (
-        <section className="mt-3 flex flex-col gap-2 rounded-xl border border-rof-ligne bg-rof-blanc p-4">
-          <p className="font-condensed text-xs font-bold uppercase tracking-[0.2em] text-rof-or">{m2.messageATous}</p>
-          {messagesAffiches.map((m, i) => (
-            <p key={i} className="whitespace-pre-line text-base text-rof-texte">
-              {m}
-            </p>
-          ))}
-        </section>
-      )}
 
       <section className="mt-6">
         <p className="font-condensed text-xs font-bold uppercase tracking-[0.2em] text-rof-gris">{a.mesEquipes}</p>
