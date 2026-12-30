@@ -179,6 +179,7 @@ export default async function DirectionPage() {
           <TuileMenu href="/membres/admin/infolettre" titre="Infolettre" sous="Abonnés" icone={ICONES.infolettre} />
           <TuileMenu href="/membres/admin/comptes" titre="Comptes" sous="Entraîneurs, direction" icone={ICONES.comptes} />
           <TuileMenu href="/membres/admin/connexions" titre="Connexions" sous="Activité récente" icone={ICONES.connexions} />
+          <TuileMenu href="/membres/saison-2027" titre="Saison 2027" sous="Présentations joueuses" icone={ICONES.messages} />
           <TuileMenu href="/api/export/joueurs" titre="Export CSV" sous="Tous les joueurs" icone={ICONES.export} externe />
           </div>
         </Repli>

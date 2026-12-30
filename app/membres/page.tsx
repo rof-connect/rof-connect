@@ -13,6 +13,8 @@ import { urlPhotoProfil } from "@/lib/photo-profil";
 import { bouton as styleBouton } from "@/components/ui/boutons";
 import { CarteApp } from "@/components/membres/AppTelephone";
 import { utilisateurCourant } from "@/lib/supabase/session";
+import { CarteSaison } from "@/components/membres/CarteSaison";
+import { categorieDe, vignettePresentation } from "@/lib/presentations-saison";
 
 type EvenementBody = { type?: string; heure?: string | null; lieu?: string | null; mode?: string | null };
 
@@ -124,6 +126,18 @@ export default async function MembresPage() {
     messages.general,
   ].filter((m) => m.trim());
 
+  // Présentation de la saison 2027 (softball) : celle de la catégorie de la joueuse en premier. Un entraîneur les voit toutes.
+  let saison = null;
+  if (sportMembre === "softball") {
+    let categorie = null;
+    if (!equipes.some((e) => e.role_in_team === "coach")) {
+      const { data: naissance } = await supabase.from("athlete_details").select("birth_date").eq("profile_id", user!.id).maybeSingle();
+      categorie = categorieDe(Math.max(statutPropre, ...equipes.map((e) => e.status_id ?? 1)), naissance?.birth_date);
+    }
+    const vignette = await vignettePresentation(categorie ?? "10u");
+    if (vignette) saison = { categorie, vignette };
+  }
+
   const body = (prochain?.body ?? {}) as EvenementBody;
   const jourProchain = prochain?.event_date
     ? prochain.event_date === aujourdhui
@@ -146,6 +160,8 @@ export default async function MembresPage() {
       <h1 className="mt-1 font-condensed text-3xl font-bold uppercase text-rof-texte">
         {m2.bienvenue}, {profile?.full_name || user?.email}
       </h1>
+
+      {saison && <CarteSaison categorie={saison.categorie} vignette={saison.vignette} en={locale === "en"} />}
 
       {annonce && (
         <section aria-label={locale === "en" ? "Announcement" : "Annonce"} className="mt-6 rounded-xl border-2 border-rof-or bg-rof-carte-haut p-4">

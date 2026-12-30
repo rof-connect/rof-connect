@@ -1,0 +1,67 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { utilisateurCourant } from "@/lib/supabase/session";
+import { getLocale } from "@/lib/i18n/server";
+import { chargerSportsJoueuses, sportEffectif } from "@/lib/sport-joueuses";
+import { CATEGORIES, diaposPresentation, estCategorie } from "@/lib/presentations-saison";
+import { Diaporama } from "@/components/membres/Diaporama";
+import { bouton } from "@/components/ui/boutons";
+
+export async function generateMetadata() {
+  return { title: `${(await getLocale()) === "en" ? "2027 season" : "Saison 2027"} · ROF Connect` };
+}
+
+export default async function SaisonPage({ searchParams }: { searchParams: Promise<{ c?: string | string[] }> }) {
+  const supabase = await createClient();
+  const user = await utilisateurCourant();
+  if (!user) redirect("/connexion");
+
+  const [{ data: profile }, { data: memberships }, sports, locale, { c }] = await Promise.all([
+    supabase.from("profiles").select("role").eq("id", user.id).single(),
+    supabase.from("team_members").select("teams!inner (sport)").eq("profile_id", user.id).eq("teams.archived", false),
+    chargerSportsJoueuses(),
+    getLocale(),
+    searchParams,
+  ]);
+  // Présentations du programme de softball : les comptes softball et la Direction.
+  const sportsEquipes = (memberships ?? []).map((m) => (Array.isArray(m.teams) ? m.teams[0] : m.teams)?.sport ?? "").filter(Boolean);
+  if (profile?.role !== "admin" && sportEffectif(user.id, sports, sportsEquipes) !== "softball") redirect("/membres");
+
+  const en = locale === "en";
+  const categorie = CATEGORIES.find((k) => k.id === (estCategorie(c) ? c : "10u"))!;
+  const diapos = await diaposPresentation(categorie.id);
+
+  return (
+    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-5 py-6">
+      <p className="font-condensed text-sm uppercase tracking-[0.3em] text-rof-poudre">{en ? "2027 season · Preview" : "Saison 2027 · Démonstration"}</p>
+      <h1 className="mt-1 font-condensed text-3xl font-bold uppercase text-rof-texte">
+        {categorie.programme} · {categorie.nom}
+      </h1>
+      <p className="mt-3 rounded-lg border border-rof-or px-3 py-2 text-sm text-rof-texte">
+        <strong className="text-rof-or">{en ? "Subject to change." : "Sujet à changement."}</strong>{" "}
+        {en ? "Some dates and details will be adjusted." : "Certaines dates et certains détails seront ajustés."}
+      </p>
+
+      <nav aria-label={en ? "Age groups" : "Catégories"} className="mt-4 flex flex-wrap gap-2">
+        {CATEGORIES.map((k) => (
+          <Link key={k.id} href={`/membres/saison-2027?c=${k.id}`} replace aria-current={k.id === categorie.id ? "page" : undefined} className={bouton(k.id === categorie.id ? "primaire" : "secondaire", "md")}>
+            {k.nom}
+          </Link>
+        ))}
+      </nav>
+
+      <div className="mt-4">
+        {diapos.length ? (
+          <Diaporama key={categorie.id} diapos={diapos} titre={`${categorie.programme} ${categorie.nom}`} en={en} />
+        ) : (
+          <p className="text-sm text-rof-gris">{en ? "The presentation is not available right now." : "La présentation n'est pas disponible pour le moment."}</p>
+        )}
+      </div>
+
+      <Link href="/membres" className="mt-5 inline-flex min-h-11 items-center self-start text-sm text-rof-gris underline">
+        ← {en ? "Back to home" : "Retour à l'accueil"}
+      </Link>
+    </main>
+  );
+}
