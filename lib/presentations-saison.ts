@@ -32,7 +32,7 @@ export function categorieDe(statutId: number, naissance: string | null | undefin
     if (m) age = ageSelonCharte(Number(m[1]), Number(m[2]), "softball").age;
   }
   if (age === null) return null;
-  return age <= 11 ? "10u" : age <= 13 ? "12u" : age <= 15 ? "14u" : "16u";
+  return age <= 10 ? "10u" : age <= 12 ? "12u" : age <= 14 ? "14u" : "16u";
 }
 
 let manifesteEnMemoire: { valeur: Manifeste | null; expire: number } | null = null;
