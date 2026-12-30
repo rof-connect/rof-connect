@@ -12,6 +12,9 @@ import { seancesBrasAgenda, type Video } from "@/lib/programme-bras";
 import { groupeBrasDe } from "@/lib/groupe-bras";
 import { getLocale } from "@/lib/i18n/server";
 import { utilisateurCourant } from "@/lib/supabase/session";
+import { genreDe } from "@/lib/genre";
+import { chargerSexes } from "@/lib/sexe-joueurs";
+import { chargerSportsJoueuses, sportEffectif } from "@/lib/sport-joueuses";
 
 type EvenementBody = {
   type?: string;
@@ -37,7 +40,7 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
 
   const [{ data: profile }, { data: memberships }] = await Promise.all([
     supabase.from("profiles").select("role").eq("id", user!.id).single(),
-    supabase.from("team_members").select("team_id, role_in_team, teams!inner (id, name)").eq("profile_id", user!.id).eq("teams.archived", false),
+    supabase.from("team_members").select("team_id, role_in_team, teams!inner (id, name, sport)").eq("profile_id", user!.id).eq("teams.archived", false),
   ]);
   const estAdmin = profile?.role === "admin";
 
@@ -47,6 +50,11 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
     peutEditer: estAdmin || m.role_in_team === "coach",
   }));
   const nomEquipe = new Map(equipes.map((e) => [e.id, e.nom]));
+  const sportsEquipes = new Map(
+    (memberships ?? []).map((m) => [m.team_id, ((Array.isArray(m.teams) ? m.teams[0] : m.teams) as { sport: string } | null)?.sport ?? ""]),
+  );
+  const [sports, sexes] = await Promise.all([chargerSportsJoueuses(), chargerSexes()]);
+  const genre = genreDe(sportEffectif(user!.id, sports, [...sportsEquipes.values()].filter(Boolean)), sexes[user!.id]);
   const equipesVisibles = filtre && nomEquipe.has(filtre) ? equipes.filter((e) => e.id === filtre) : equipes;
   const idsVisibles = equipesVisibles.map((e) => e.id);
   const equipesCoach = equipes.filter((e) => e.peutEditer);
@@ -131,6 +139,8 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
         libelleProgramme={e.id.startsWith("bras-") ? (langue === "en" ? "See the full program" : "Voir le programme complet") : undefined}
         langue={e.id.startsWith("bras-") ? langue : "fr"}
         passe={passe}
+        genre={genre}
+        sportEquipe={sportsEquipes.get(e.team_id)}
         maReponse={maReponse}
         peutEditer={peutEditer}
         presents={roster.filter((j) => rows.find((p) => p.profile_id === j.id && p.response === "yes"))}

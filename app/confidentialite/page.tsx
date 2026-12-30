@@ -27,7 +27,7 @@ const FR: { titre: string; maj: string; retour: string; intro: string; sections:
       titre: "Les renseignements que nous recueillons",
       liste: [
         "Compte : nom, courriel et mot de passe. Le mot de passe est conservé sous forme chiffrée : personne ne peut le lire.",
-        "Athlète : date de naissance, sport, équipe, positions, lance et frappe, numéro de chandail et, si saisis, taille, école, ville, année de graduation, photo et liens GameChanger ou FieldLevel.",
+        "Athlète : date de naissance, sport, sexe (baseball, choisi par le parent), équipe, positions, lance et frappe, numéro de chandail et, si saisis, taille, école, ville, année de graduation, photo et liens GameChanger ou FieldLevel.",
         "Parent ou tuteur : nom, téléphone et courriel.",
         "Santé : allergies et notes médicales. Ce champ est facultatif et n'est pas demandé à l'inscription.",
         "Utilisation de ROF Connect : présences, messages, réponses aux sondages et documents.",
@@ -125,7 +125,7 @@ const EN: typeof FR = {
       titre: "Information we collect",
       liste: [
         "Account: name, email and password. The password is stored encrypted: nobody can read it.",
-        "Athlete: date of birth, sport, team, positions, throwing and batting hand, jersey number and, if entered, height, school, city, graduation year, photo and GameChanger or FieldLevel links.",
+        "Athlete: date of birth, sport, sex (baseball, chosen by the parent), team, positions, throwing and batting hand, jersey number and, if entered, height, school, city, graduation year, photo and GameChanger or FieldLevel links.",
         "Parent or guardian: name, phone and email.",
         "Health: allergies and medical notes. This field is optional and is not requested at sign-up.",
         "Use of ROF Connect: attendance, messages, poll answers and documents.",

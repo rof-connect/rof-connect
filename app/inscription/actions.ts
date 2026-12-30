@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { envoyerADirection, echapper } from "@/lib/notifier-direction";
 import { definirSportJoueuse } from "@/lib/sport-joueuses";
+import { definirSexe } from "@/lib/sexe-joueurs";
 import { nomSuspect, piegeRempli, sansLien } from "@/lib/anti-pourriel";
 import { COOKIE_CARTE, preparerCarte } from "@/lib/carte-inscription";
 import { getDictionnaire } from "@/lib/i18n/server";
@@ -58,7 +59,7 @@ export async function inscrireAthlete(formData: FormData): Promise<ErreurInscrip
 
   if (signUpData.user!.identities?.length === 0) {
     return erreur(
-      "Ce courriel a déjà un compte. Connecte-toi, puis utilise « Ajouter une autre joueuse » sur la page d'accueil pour inscrire une joueuse de plus (ou « Mot de passe oublié » si tu ne te souviens plus du mot de passe).",
+      `Ce courriel a déjà un compte. Connecte-toi, puis utilise « Ajouter ${sport === "softball" ? "une autre joueuse" : "un autre enfant"} » sur la page d'accueil pour inscrire ${sport === "softball" ? "une joueuse" : "un enfant"} de plus (ou « Mot de passe oublié » si tu ne te souviens plus du mot de passe).`,
       "This email already has an account. Log in, then use “Add another player” on the home page to register one more player (or “Forgot password” if you no longer remember it).",
     );
   }
@@ -83,6 +84,7 @@ export async function inscrireAthlete(formData: FormData): Promise<ErreurInscrip
   }
 
   if (sport) await definirSportJoueuse(profileId, sport); // sport choisi à l'inscription : la Direction peut le changer
+  if (sport === "baseball") await definirSexe(profileId, String(formData.get("sexe") ?? ""));
 
   const ligne = (label: string, valeur: string) =>
     valeur ? `<tr><td style="padding:3px 14px 3px 0;color:#666">${label}</td><td style="padding:3px 0"><b>${echapper(valeur)}</b></td></tr>` : "";

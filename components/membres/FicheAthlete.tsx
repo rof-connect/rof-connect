@@ -16,6 +16,9 @@ import { ResultatsTests } from "@/components/membres/ResultatsTests";
 import { chargerTests } from "@/lib/tests-physiques";
 import { ProfilNorthProspect } from "@/components/membres/ProfilNorthProspect";
 import { infosPourNP } from "@/lib/north-prospect";
+import { accorderPosition, genreDe, selonGenre } from "@/lib/genre";
+import { chargerSexes } from "@/lib/sexe-joueurs";
+import { chargerSportsJoueuses, sportEffectif } from "@/lib/sport-joueuses";
 
 type Resultat = {
   repere?: number;
@@ -92,6 +95,9 @@ export async function FicheAthlete({
     team: (Array.isArray(m.teams) ? m.teams[0] : m.teams) as { name: string; sport: string } | null,
   }));
   const equipesAthlete = equipes.filter((e) => e.role_in_team === "athlete");
+  const [sports, sexes] = await Promise.all([chargerSportsJoueuses(), chargerSexes()]);
+  const sport = sportEffectif(profileId, sports, equipesAthlete.map((e) => e.team?.sport ?? "").filter(Boolean));
+  const genre = genreDe(sport, sexes[profileId]);
 
   // Présences aux activités passées.
   const presences = async () => {
@@ -153,7 +159,7 @@ export async function FicheAthlete({
   const planEtapes = calc ? calculerEtapes(calc, choixParcours, new Date(), reponsesBilan?.faites ?? []) : [];
 
   const details = [
-    fiche?.position ? `${f.position} : ${fiche.position}` : null,
+    fiche?.position ? `${f.position} : ${accorderPosition(fiche.position, genre)}` : null,
     fiche?.throws ? `${f.lance} : ${fiche.throws}` : null,
     fiche?.bats ? `${f.frappe} : ${fiche.bats}` : null,
   ].filter(Boolean);
@@ -328,7 +334,8 @@ export async function FicheAthlete({
               <div className="h-2 rounded-full bg-rof-gazon" style={{ width: `${pct}%` }} />
             </div>
             <p className="mt-2 text-sm text-rof-gris">
-              {stats.oui} {f.presentes} · {stats.non} {f.absentes} · {stats.total - stats.oui - stats.non} {f.sansReponse}
+              {stats.oui} {locale === "en" ? f.presentes : selonGenre(genre, "présente(s)", "présent(s)", "présent·e(s)")} · {stats.non}{" "}
+              {locale === "en" ? f.absentes : selonGenre(genre, "absente(s)", "absent(s)", "absent·e(s)")} · {stats.total - stats.oui - stats.non} {f.sansReponse}
             </p>
           </>
         ) : (
@@ -396,6 +403,16 @@ export async function FicheAthlete({
                 <input name="birth_date" type="date" className={champ} />
               </label>
             )}
+            {sport === "baseball" && (
+              <label className="flex flex-col gap-1 text-xs text-rof-gris">
+                {t.inscription.sexe}
+                <select name="sexe" defaultValue={sexes[profileId] ?? ""} className={champ}>
+                  <option value="">{t.inscription.choisir}</option>
+                  <option value="m">{t.inscription.garcon}</option>
+                  <option value="f">{t.inscription.fille}</option>
+                </select>
+              </label>
+            )}
             <div className="flex flex-col gap-1 text-xs text-rof-gris">
               <span>{f.positions}</span>
               {[0, 1, 2].map((n) => (
@@ -410,7 +427,12 @@ export async function FicheAthlete({
                 />
               ))}
               <datalist id="positions">
-                {["Lanceuse", "Receveuse", "Avant-champ", "Voltigeuse", "Polyvalente", "Lanceur", "Receveur", "Voltigeur"].map((p) => (
+                {(genre === "f"
+                  ? ["Lanceuse", "Receveuse", "Avant-champ", "Voltigeuse", "Polyvalente"]
+                  : genre === "m"
+                    ? ["Lanceur", "Receveur", "Avant-champ", "Voltigeur", "Polyvalent"]
+                    : ["Lanceuse", "Receveuse", "Avant-champ", "Voltigeuse", "Polyvalente", "Lanceur", "Receveur", "Voltigeur"]
+                ).map((p) => (
                   <option key={p} value={p} />
                 ))}
               </datalist>

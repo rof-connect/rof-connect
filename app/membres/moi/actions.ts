@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { cheminPhotoProfil } from "@/lib/photo-profil";
 import { definirLiens, liensDuFormulaire } from "@/lib/liens-sociaux";
+import { definirSexe } from "@/lib/sexe-joueurs";
 
 const txt = (v: FormDataEntryValue | null, max: number) => String(v ?? "").trim().slice(0, max);
 
@@ -50,6 +51,7 @@ export async function modifierMaFiche(formData: FormData) {
   // RLS : la joueuse ne peut écrire que sa propre fiche.
   await supabase.from("athlete_details").upsert({ profile_id: user.id, ...donnees }, { onConflict: "profile_id" });
   await definirLiens(user.id, liensDuFormulaire(formData));
+  if (formData.has("sexe")) await definirSexe(user.id, String(formData.get("sexe")));
   revalidatePath("/membres/moi");
 }
 

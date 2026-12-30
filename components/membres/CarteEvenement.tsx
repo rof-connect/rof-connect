@@ -7,6 +7,7 @@ import { bouton } from "@/components/ui/boutons";
 import { Animation } from "@/components/membres/ProgrammeSprint";
 import { VideoExercice } from "@/components/membres/VideoExercice";
 import type { LangueBras, Video } from "@/lib/programme-bras";
+import { selonGenre, type Genre } from "@/lib/genre";
 
 const TYPES_EVENEMENT: Record<string, string> = {
   Pratique: "border-rof-gazon/50 bg-rof-gazon/10 text-rof-gazon",
@@ -44,6 +45,8 @@ export function CarteEvenement({
   libelleProgramme = "▶ Ouvrir le programme avec les animations",
   lienGuide,
   langue = "fr",
+  genre = null,
+  sportEquipe,
 }: {
   id: string;
   titre: string;
@@ -69,7 +72,12 @@ export function CarteEvenement({
   libelleProgramme?: string;
   lienGuide?: string; // guide du programme (charges, progression)
   langue?: LangueBras; // langue de la carte (séances du programme de bras)
+  genre?: Genre | null; // accord de ma propre réponse
+  sportEquipe?: string; // accord de la liste des présences (entraîneur)
 }) {
+  const PRESENT = selonGenre(genre, "Présente", "Présent", "Présent·e");
+  const ABSENT = selonGenre(genre, "Absente", "Absent", "Absent·e");
+  const softball = sportEquipe === "softball";
   const aCompleter = mode === "completer";
   const en = langue === "en";
   const [voirListe, setVoirListe] = useState(false);
@@ -103,9 +111,9 @@ export function CarteEvenement({
       ? { texte: en ? "✓ Done" : "✓ Complété", classe: "border-rof-gazon/60 bg-rof-gazon/10 text-rof-gazon" }
       : { texte: en ? "To do" : "À faire", classe: "border-rof-or/60 bg-rof-or/10 text-rof-or" }
     : reponse === "yes"
-      ? { texte: "✓ Présent·e", classe: "border-rof-gazon/60 bg-rof-gazon/10 text-rof-gazon" }
+      ? { texte: `✓ ${PRESENT}`, classe: "border-rof-gazon/60 bg-rof-gazon/10 text-rof-gazon" }
       : reponse === "no"
-        ? { texte: "✗ Absent·e", classe: "border-rof-rouge/60 bg-rof-rouge/10 text-rof-rouge" }
+        ? { texte: `✗ ${ABSENT}`, classe: "border-rof-rouge/60 bg-rof-rouge/10 text-rof-rouge" }
         : passe
           ? null
           : { texte: "À répondre", classe: "border-rof-ligne bg-rof-craie text-rof-gris" };
@@ -248,7 +256,7 @@ export function CarteEvenement({
                 maReponse === "yes" ? "bg-rof-gazon text-black" : "border border-rof-ligne bg-rof-craie text-rof-texte"
               }`}
             >
-              ✓ Présent·e
+              ✓ {PRESENT}
             </button>
           </form>
           <form action={repondre} className="flex">
@@ -261,14 +269,14 @@ export function CarteEvenement({
                 maReponse === "no" ? "bg-rof-rouge text-white" : "border border-rof-ligne bg-rof-craie text-rof-texte"
               }`}
             >
-              ✗ Absent·e
+              ✗ {ABSENT}
             </button>
           </form>
         </div>
       ) : (
         maReponse && (
           <p className={`mt-3 text-sm ${maReponse === "yes" ? "text-rof-gazon" : "text-rof-rouge"}`}>
-            {maReponse === "yes" ? "✓ Présent·e" : "✗ Absent·e"}
+            {maReponse === "yes" ? `✓ ${PRESENT}` : `✗ ${ABSENT}`}
           </p>
         )
       )}
@@ -283,8 +291,8 @@ export function CarteEvenement({
               </div>
             ) : (
               <div className="flex gap-3 text-sm font-semibold">
-                <span className="text-rof-gazon">✓ {presents.length} présent·e·s</span>
-                <span className="text-rof-rouge">✗ {absents.length} absent·e·s</span>
+                <span className="text-rof-gazon">✓ {presents.length} {softball ? "présentes" : "présents"}</span>
+                <span className="text-rof-rouge">✗ {absents.length} {softball ? "absentes" : "absents"}</span>
                 <span className="text-rof-gris">{sansReponse.length} sans réponse</span>
               </div>
             )}
@@ -304,7 +312,7 @@ export function CarteEvenement({
                 <div key={j.id} className="text-rof-gris">— {j.nom}</div>
               ))}
               {presents.length + absents.length + sansReponse.length === 0 && (
-                <div className="text-rof-gris">Aucun joueur inscrit dans cette équipe.</div>
+                <div className="text-rof-gris">{softball ? "Aucune joueuse inscrite" : "Aucun joueur inscrit"} dans cette équipe.</div>
               )}
             </div>
           )}

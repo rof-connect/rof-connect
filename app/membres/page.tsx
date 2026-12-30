@@ -8,6 +8,8 @@ import { getDictionnaire } from "@/lib/i18n/server";
 import { marquerComplete, repondre } from "@/app/membres/agenda/actions";
 import { chargerStatutsJoueuses } from "@/lib/statuts";
 import { chargerSportsJoueuses, sportEffectif } from "@/lib/sport-joueuses";
+import { genreDe, selonGenre } from "@/lib/genre";
+import { chargerSexes } from "@/lib/sexe-joueurs";
 import { completudeFiche } from "@/lib/completude-fiche";
 import { urlPhotoProfil } from "@/lib/photo-profil";
 import { bouton as styleBouton } from "@/components/ui/boutons";
@@ -120,6 +122,9 @@ export default async function MembresPage() {
   const aSelection = statutPropre > 1 || equipes.some((m) => m.role_in_team === "athlete" && m.status_id > 1);
   // Les joueurs de baseball ont leur propre message d'accueil (sport choisi, sinon sport de leurs équipes).
   const sportMembre = sportEffectif(user!.id, sports, equipes.map((e) => e.team?.sport ?? "").filter(Boolean));
+  const genre = genreDe(sportMembre, (await chargerSexes())[user!.id]);
+  const fr = locale !== "en";
+  const baseball = sportMembre === "baseball";
   const messageAccueil = sportMembre === "baseball" ? messages.baseball : aSelection ? messages.selection : messages.prospect;
   const messagesAffiches = [
     profile?.role === "member" ? messageAccueil : "",
@@ -275,7 +280,7 @@ export default async function MembresPage() {
                     className={`${bouton} ${maReponse === "yes" ? "bg-rof-gazon text-black" : "border border-rof-ligne text-rof-texte"}`}
                   >
                     {maReponse === "yes" ? "✓ " : ""}
-                    {a.present}
+                    {fr ? selonGenre(genre, "Présente", "Présent", "Présent·e") : a.present}
                   </button>
                 </form>
                 <form action={repondre} className="flex flex-1">
@@ -287,7 +292,7 @@ export default async function MembresPage() {
                     className={`${bouton} ${maReponse === "no" ? "bg-rof-rouge text-white" : "border border-rof-ligne text-rof-texte"}`}
                   >
                     {maReponse === "no" ? "✓ " : ""}
-                    {a.absent}
+                    {fr ? selonGenre(genre, "Absente", "Absent", "Absent·e") : a.absent}
                   </button>
                 </form>
               </div>
@@ -365,11 +370,12 @@ export default async function MembresPage() {
         <div className="mt-6">
           <FormAjouterJoueuse
             libelles={{
-              titre: m2.ajouterJoueuse,
-              nom: m2.nomJoueuse,
+              titre: baseball ? m2.ajouterEnfant : m2.ajouterJoueuse,
+              nom: baseball ? m2.nomEnfant : m2.nomJoueuse,
               naissance: m2.naissance,
               bouton: m2.ajouter,
-              ok: m2.joueuseAjoutee,
+              ok: baseball ? m2.enfantAjoute : m2.joueuseAjoutee,
+              sexe: baseball ? { titre: t.inscription.sexe, choisir: t.inscription.choisir, garcon: t.inscription.garcon, fille: t.inscription.fille } : undefined,
             }}
           />
         </div>

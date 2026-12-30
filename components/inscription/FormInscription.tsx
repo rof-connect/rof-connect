@@ -5,6 +5,7 @@ import { inscrireAthlete, inscrireEntraineur } from "@/app/inscription/actions";
 import type { Dictionnaire } from "@/lib/i18n/dictionaries";
 import { ChampPiege } from "@/components/inscription/ChampPiege";
 import { BoutonEnvoyer } from "@/components/ui/BoutonEnvoyer";
+import { accorderPosition, genreDe } from "@/lib/genre";
 
 type Textes = Dictionnaire["inscription"];
 
@@ -41,6 +42,10 @@ export function FormInscription({ i, typeInitial = "athlete" }: { i: Textes; typ
 function FormAthlete({ i }: { i: Textes }) {
   const [etape, setEtape] = useState(0);
   const [positions, setPositions] = useState(["", "", ""]);
+  const [sport, setSport] = useState("");
+  const [sexe, setSexe] = useState("");
+  const genre = genreDe(sport, sexe);
+  const etapes = i.etapes.map((nom, n) => (n === 1 && genre === "f" ? i.etapeJoueuse : nom));
   const [erreur, setErreur] = useState("");
   const [enCours, demarrer] = useTransition();
   const formulaire = useRef<HTMLFormElement>(null);
@@ -91,7 +96,7 @@ function FormAthlete({ i }: { i: Textes }) {
   const groupe = (n: number) => ({
     "data-etape": n,
     hidden: etape !== n,
-    "aria-label": i.etapes[n],
+    "aria-label": etapes[n],
     className: etape === n ? "flex min-w-0 flex-col gap-4" : "hidden",
   });
 
@@ -101,7 +106,7 @@ function FormAthlete({ i }: { i: Textes }) {
 
       <div>
         <p ref={titre} tabIndex={-1} aria-live="polite" className="scroll-mt-4 font-condensed text-lg font-bold uppercase tracking-wide text-rof-texte outline-none">
-          <span className="text-rof-or">{i.etape.replace("{n}", String(etape + 1))}</span> · {i.etapes[etape]}
+          <span className="text-rof-or">{i.etape.replace("{n}", String(etape + 1))}</span> · {etapes[etape]}
         </p>
         <div aria-hidden className="mt-2 flex gap-1.5">
           {i.etapes.map((nom, n) => (
@@ -120,11 +125,18 @@ function FormAthlete({ i }: { i: Textes }) {
         <Champ label={i.nomAthlete} name="full_name" required maxLength={80} placeholder={i.exempleAthlete} autoComplete="off" />
         <Champ label={i.courrielParent} name="email" type="email" required placeholder="parent@courriel.com" autoComplete="email" />
         <Champ label={i.motDePasse} aide={i.aideMotDePasse} name="password" type="password" required minLength={8} pattern=".{8,}" title={i.aideMotDePasse} autoComplete="new-password" />
-        <Choix label={i.sport} name="sport" required>
+        <Choix label={i.sport} name="sport" required onChange={(e) => setSport(e.target.value)}>
           <option value="">{i.choisir}</option>
           <option value="softball">Softball</option>
           <option value="baseball">Baseball</option>
         </Choix>
+        {sport === "baseball" && (
+          <Choix label={i.sexe} name="sexe" required onChange={(e) => setSexe(e.target.value)}>
+            <option value="">{i.choisir}</option>
+            <option value="m">{i.garcon}</option>
+            <option value="f">{i.fille}</option>
+          </Choix>
+        )}
         <Champ label={i.dateNaissance} name="birth_date" type="date" />
       </fieldset>
 
@@ -146,7 +158,7 @@ function FormAthlete({ i }: { i: Textes }) {
                   .filter((p) => p === positions[n] || !positions.includes(p))
                   .map((p) => (
                     <option key={p} value={p}>
-                      {p}
+                      {accorderPosition(p, genre)}
                     </option>
                   ))}
               </select>

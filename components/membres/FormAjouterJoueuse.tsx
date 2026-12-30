@@ -6,7 +6,7 @@ import { bouton } from "@/components/ui/boutons";
 
 const initial = { ok: false, erreur: null as string | null };
 
-export function FormAjouterJoueuse({ libelles }: { libelles: { titre: string; nom: string; naissance: string; bouton: string; ok: string } }) {
+export function FormAjouterJoueuse({ libelles }: { libelles: { titre: string; nom: string; naissance: string; bouton: string; ok: string; sexe?: { titre: string; choisir: string; garcon: string; fille: string } } }) {
   const ref = useRef<HTMLFormElement>(null);
   const [etat, action, enCours] = useActionState(ajouterJoueuse, initial);
   useEffect(() => {
@@ -25,6 +25,16 @@ export function FormAjouterJoueuse({ libelles }: { libelles: { titre: string; no
           {libelles.naissance}
           <input name="birth_date" type="date" className={champ + " mt-1"} />
         </label>
+        {libelles.sexe && (
+          <label className="text-xs font-semibold uppercase tracking-wide text-rof-gris">
+            {libelles.sexe.titre}
+            <select name="sexe" required defaultValue="" className={champ + " mt-1"}>
+              <option value="">{libelles.sexe.choisir}</option>
+              <option value="m">{libelles.sexe.garcon}</option>
+              <option value="f">{libelles.sexe.fille}</option>
+            </select>
+          </label>
+        )}
         {etat.erreur && <p className="text-sm text-rof-rouge">{etat.erreur}</p>}
         {etat.ok && <p className="text-sm text-rof-gazon">{libelles.ok}</p>}
         <button

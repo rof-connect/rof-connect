@@ -148,7 +148,7 @@ export function Messagerie({
                 {j.nom}
               </option>
             ))}
-            {roster.length === 0 && <option value="">Aucun athlète inscrit</option>}
+            {roster.length === 0 && <option value="">Aucune inscription dans cette équipe</option>}
           </select>
         )}
       </div>

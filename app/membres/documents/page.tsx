@@ -44,7 +44,7 @@ export default async function DocumentsPage() {
 
       {(generauxAvecUrl.length > 0 || estAdmin) && (
         <section className="flex flex-col gap-4">
-          <h2 className="font-condensed text-xl font-bold uppercase tracking-wide text-white">Pour toutes les joueuses</h2>
+          <h2 className="font-condensed text-xl font-bold uppercase tracking-wide text-white">Pour toute l&apos;académie</h2>
           {estAdmin && <FormAjoutDocument general />}
           <div className="flex flex-col gap-2">
             {generauxAvecUrl.map((d) => (

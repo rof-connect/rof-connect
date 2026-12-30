@@ -10,7 +10,7 @@ type Equipe = { id: string; name: string; sport: string };
 export default async function EquipePage() {
   const user = await utilisateurCourant();
   const admin = createAdminClient();
-  const [{ t }, { data: profile }] = await Promise.all([getDictionnaire(), admin.from("profiles").select("role").eq("id", user!.id).single()]);
+  const [{ t, locale }, { data: profile }] = await Promise.all([getDictionnaire(), admin.from("profiles").select("role").eq("id", user!.id).single()]);
   const h = t.hubs;
   const estAdmin = profile?.role === "admin";
 
@@ -31,6 +31,8 @@ export default async function EquipePage() {
       .filter((e): e is Equipe => !!e);
   }
   equipes = trierEquipes(equipes);
+  const sportsVus = new Set(equipes.map((e) => e.sport));
+  const titreAlignements = sportsVus.size > 1 ? h.alignementsMixtes : sportsVus.has("baseball") && locale !== "en" ? h.alignementsBaseball : h.alignements;
 
   const alignements = new Map<string, { id: string; nom: string }[]>();
   if (equipes.length) {
@@ -61,7 +63,7 @@ export default async function EquipePage() {
 
       {equipes.length > 0 && (
         <section className="mt-8 flex flex-col gap-4">
-          <p className="font-condensed text-xs font-bold uppercase tracking-[0.2em] text-rof-or">{h.alignements}</p>
+          <p className="font-condensed text-xs font-bold uppercase tracking-[0.2em] text-rof-or">{titreAlignements}</p>
           {equipes.map((e) => {
             const liste = alignements.get(e.id) ?? [];
             return (
@@ -79,7 +81,7 @@ export default async function EquipePage() {
                       </Link>
                     </li>
                   ))}
-                  {liste.length === 0 && <li className="px-4 py-3 text-sm text-rof-gris">{h.aucuneJoueuse}</li>}
+                  {liste.length === 0 && <li className="px-4 py-3 text-sm text-rof-gris">{e.sport === "baseball" ? h.aucunJoueur : h.aucuneJoueuse}</li>}
                 </ul>
               </details>
             );
