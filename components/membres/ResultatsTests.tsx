@@ -1,4 +1,5 @@
-// Section « Mes tests » de la fiche athlète. Composant serveur : aucun état, aucune dépendance.
+// Section « Mes tests » de la fiche athlète. Composant serveur : aucun état.
+import type { ReactNode } from "react";
 import { REPERES, TESTS, type DefTest, type Resultat } from "@/lib/tests-physiques";
 
 // La couleur rouge n'est volontairement pas utilisée devant les joueuses.
@@ -17,7 +18,7 @@ function echelle(valeurs: number[], rep: [number, number] | undefined, plusBas?:
   return (v: number) => ((v * sens - bas) / (haut - bas)) * 100;
 }
 
-export function ResultatsTests({ resultats, locale }: { resultats: Resultat[]; locale: string }) {
+export function ResultatsTests({ resultats, locale, children }: { resultats: Resultat[]; locale: string; children?: ReactNode }) {
   if (!resultats.length) return null;
   const en = locale === "en";
   const loc = en ? "en-CA" : "fr-CA";
@@ -46,6 +47,7 @@ export function ResultatsTests({ resultats, locale }: { resultats: Resultat[]; l
           ? "Standard and Elite are indicative benchmarks from published sources and ROF estimates. They help you track your progress."
           : "Standard et Élite sont des repères indicatifs, tirés de sources publiées et d'estimations ROF. Ils servent à suivre ta progression."}
       </p>
+      {children}
     </section>
   );
 }

@@ -14,6 +14,8 @@ import { completudeFiche } from "@/lib/completude-fiche";
 import { bouton } from "@/components/ui/boutons";
 import { ResultatsTests } from "@/components/membres/ResultatsTests";
 import { chargerTests } from "@/lib/tests-physiques";
+import { EnvoiNorthProspect } from "@/components/membres/EnvoiNorthProspect";
+import { resultatsPourNP } from "@/lib/north-prospect";
 
 type Resultat = {
   repere?: number;
@@ -121,6 +123,10 @@ export async function FicheAthlete({
     vue ? chargerTests(client, profileId) : null,
   ]);
   const tests = resultatsTests ?? [];
+  // Envoi vers North Prospect : seulement sur la fiche de la famille, jamais dans la vue de la Direction.
+  const pourNP = editable ? resultatsPourNP(tests) : [];
+  // Sans date de naissance, on applique la règle la plus prudente (accord du parent).
+  const moinsDe14 = !fiche?.birth_date || age(fiche.birth_date) < 14;
   const nom = profile?.full_name || profile?.email || "";
   const initiales = nom
     .split(/\s+/)
@@ -218,7 +224,9 @@ export async function FicheAthlete({
         </section>
       )}
 
-      <ResultatsTests resultats={tests} locale={locale} />
+      <ResultatsTests resultats={tests} locale={locale}>
+        {pourNP.length > 0 && <EnvoiNorthProspect resultats={pourNP} moinsDe14={moinsDe14} locale={locale} />}
+      </ResultatsTests>
 
       <section className={`${carte} ${bilan ? "border-rof-or" : ""}`}>
         <p className={`${titreSection} text-rof-or`}>{f.parcours}</p>
