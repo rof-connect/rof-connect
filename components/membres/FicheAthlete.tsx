@@ -14,8 +14,8 @@ import { completudeFiche } from "@/lib/completude-fiche";
 import { bouton } from "@/components/ui/boutons";
 import { ResultatsTests } from "@/components/membres/ResultatsTests";
 import { chargerTests } from "@/lib/tests-physiques";
-import { EnvoiNorthProspect } from "@/components/membres/EnvoiNorthProspect";
-import { resultatsPourNP } from "@/lib/north-prospect";
+import { ProfilNorthProspect } from "@/components/membres/ProfilNorthProspect";
+import { infosPourNP } from "@/lib/north-prospect";
 
 type Resultat = {
   repere?: number;
@@ -123,8 +123,8 @@ export async function FicheAthlete({
     vue ? chargerTests(client, profileId) : null,
   ]);
   const tests = resultatsTests ?? [];
-  // Envoi vers North Prospect : seulement sur la fiche de la famille, jamais dans la vue de la Direction.
-  const pourNP = editable ? resultatsPourNP(tests) : [];
+  // Profil North Prospect : joueuses de softball, seulement sur la fiche de la famille (jamais dans la vue de la Direction).
+  const offrirNP = editable && (tests.length > 0 || equipesAthlete.some((e) => e.team?.sport === "softball"));
   // Sans date de naissance, on applique la règle la plus prudente (accord du parent).
   const moinsDe14 = !fiche?.birth_date || age(fiche.birth_date) < 14;
   const nom = profile?.full_name || profile?.email || "";
@@ -224,9 +224,27 @@ export async function FicheAthlete({
         </section>
       )}
 
-      <ResultatsTests resultats={tests} locale={locale}>
-        {pourNP.length > 0 && <EnvoiNorthProspect resultats={pourNP} moinsDe14={moinsDe14} locale={locale} />}
-      </ResultatsTests>
+      {offrirNP && (
+        <ProfilNorthProspect
+          moinsDe14={moinsDe14}
+          locale={locale}
+          infos={infosPourNP({
+            locale,
+            nomComplet: profile?.full_name ?? "",
+            courriel: profile?.email ?? "",
+            courrielParent: fiche?.guardian_email ?? "",
+            naissance: fiche?.birth_date ?? "",
+            moinsDe14,
+            fin: finSecondaire,
+            position: fiche?.position ?? "",
+            frappe: fiche?.bats ?? "",
+            lance: fiche?.throws ?? "",
+            tests,
+          })}
+        />
+      )}
+
+      <ResultatsTests resultats={tests} locale={locale} />
 
       <section className={`${carte} ${bilan ? "border-rof-or" : ""}`}>
         <p className={`${titreSection} text-rof-or`}>{f.parcours}</p>
