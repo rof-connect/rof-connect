@@ -8,6 +8,10 @@ import { CATEGORIES, diaposPresentation, estCategorie } from "@/lib/presentation
 import { Diaporama } from "@/components/membres/Diaporama";
 import { bouton } from "@/components/ui/boutons";
 
+// Calendrier public 2027 (une case par équipe). Offert en 14U et 16U+ seulement : il place les pratiques de semaine le jeudi,
+// alors que les présentations 10U et 12U annoncent le mardi.
+const CALENDRIER_2027 = "https://claude.ai/artifact/G7mQHJKKGWMNJVXPCzmRqu";
+
 export async function generateMetadata() {
   return { title: `${(await getLocale()) === "en" ? "2027 season" : "Saison 2027"} · ROF Connect` };
 }
@@ -58,6 +62,12 @@ export default async function SaisonPage({ searchParams }: { searchParams: Promi
           <p className="text-sm text-rof-gris">{en ? "The presentation is not available right now." : "La présentation n'est pas disponible pour le moment."}</p>
         )}
       </div>
+
+      {(categorie.id === "14u" || categorie.id === "16u") && (
+        <a href={CALENDRIER_2027} target="_blank" rel="noopener noreferrer" className={`${bouton("accent", "lg")} mt-3`}>
+          📅 {en ? "Open the 2027 calendar" : "Ouvrir le calendrier 2027"} ↗
+        </a>
+      )}
 
       <Link href="/membres" className="mt-5 inline-flex min-h-11 items-center self-start text-sm text-rof-gris underline">
         ← {en ? "Back to home" : "Retour à l'accueil"}
