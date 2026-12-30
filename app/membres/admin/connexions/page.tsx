@@ -3,6 +3,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { chargerConnexions, ilYa } from "@/lib/dernieres-connexions";
 import { bouton } from "@/components/ui/boutons";
+import { utilisateurCourant } from "@/lib/supabase/session";
 
 export const dynamic = "force-dynamic";
 
@@ -11,9 +12,7 @@ const ROLES: Record<string, string> = { admin: "Direction", coach: "Entraîneur"
 export default async function ConnexionsPage({ searchParams }: { searchParams: Promise<{ role?: string }> }) {
   const { role: filtre } = await searchParams;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await utilisateurCourant();
   const { data: moi } = await supabase.from("profiles").select("role").eq("id", user!.id).single();
   if (moi?.role !== "admin") redirect("/membres");
 

@@ -59,6 +59,7 @@ export function BarreOnglets({
             <li key={o.href} className="flex-1">
               <Link
                 href={o.href}
+                prefetch
                 aria-current={actif ? "page" : undefined}
                 className={`flex flex-col items-center gap-1 py-2.5 font-condensed text-[11px] font-semibold uppercase tracking-wide ${
                   actif ? "text-rof-poudre" : "text-rof-gris"

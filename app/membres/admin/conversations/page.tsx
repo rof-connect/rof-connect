@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { chargerConversations } from "@/lib/conversations-admin";
 import { repondreConversation } from "@/app/membres/admin/conversations/actions";
 import { bouton } from "@/components/ui/boutons";
+import { utilisateurCourant } from "@/lib/supabase/session";
 
 export const dynamic = "force-dynamic";
 
@@ -14,9 +15,7 @@ const quand = (ts: string) =>
 
 export default async function ConversationsPage({ searchParams }: { searchParams: Promise<{ tout?: string }> }) {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await utilisateurCourant();
   const { data: moi } = await supabase.from("profiles").select("role").eq("id", user!.id).single();
   if (moi?.role !== "admin") redirect("/membres");
 

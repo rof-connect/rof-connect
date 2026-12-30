@@ -12,6 +12,7 @@ import { completudeFiche } from "@/lib/completude-fiche";
 import { urlPhotoProfil } from "@/lib/photo-profil";
 import { bouton as styleBouton } from "@/components/ui/boutons";
 import { CarteApp } from "@/components/membres/AppTelephone";
+import { utilisateurCourant } from "@/lib/supabase/session";
 
 type EvenementBody = { type?: string; heure?: string | null; lieu?: string | null; mode?: string | null };
 
@@ -22,22 +23,21 @@ function dateLocale(decalageJours = 0) {
 
 export default async function MembresPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await utilisateurCourant();
 
-  const { data: profile } = await supabase.from("profiles").select("full_name, role").eq("id", user!.id).single();
-  const { t, locale } = await getDictionnaire();
+  const [{ data: profile }, { t, locale }, { data: memberships }] = await Promise.all([
+    supabase.from("profiles").select("full_name, role").eq("id", user!.id).single(),
+    getDictionnaire(),
+    supabase
+      .from("team_members")
+      .select("team_id, status_id, role_in_team, teams!inner (id, name, sport)")
+      .eq("profile_id", user!.id)
+      .eq("teams.archived", false),
+  ]);
   const m2 = t.membres;
   const a = t.accueilJour;
   const estAdmin = profile?.role === "admin";
   if (estAdmin) redirect("/membres/admin"); // l'accueil de la Direction est la page de direction
-
-  const { data: memberships } = await supabase
-    .from("team_members")
-    .select("team_id, status_id, role_in_team, teams!inner (id, name, sport)")
-    .eq("profile_id", user!.id)
-    .eq("teams.archived", false);
 
   const equipes = (memberships ?? []).map((m) => ({
     ...m,
@@ -51,73 +51,73 @@ export default async function MembresPage() {
   const demain = dateLocale(1);
   const dansSeptJours = dateLocale(7);
 
-  const { data: aVenir } = teamIds.length
-    ? await supabase
-        .from("contents")
-        .select("id, title, event_date, team_id, body")
-        .in("team_id", teamIds)
-        .eq("kind", "agenda")
-        .gte("event_date", aujourdhui)
-        .order("event_date", { ascending: true })
-        .limit(20)
-    : { data: [] as { id: string; title: string; event_date: string | null; team_id: string; body: unknown }[] };
+  // Toutes les lectures de l'accueil partent en même temps : la page attend la plus lente, pas leur somme.
+  const [{ data: aVenir }, { data: plans }, completude, sondages, messages, statuts, sports] = await Promise.all([
+    teamIds.length
+      ? supabase
+          .from("contents")
+          .select("id, title, event_date, team_id, body")
+          .in("team_id", teamIds)
+          .eq("kind", "agenda")
+          .gte("event_date", aujourdhui)
+          .order("event_date", { ascending: true })
+          .limit(20)
+      : { data: [] as { id: string; title: string; event_date: string | null; team_id: string; body: unknown }[] },
+    estAthlete && teamIds.length
+      ? supabase
+          .from("contents")
+          .select("id, title, event_date, body")
+          .in("team_id", teamIds)
+          .eq("kind", "agenda")
+          .gte("event_date", dateLocale(-14))
+          .lte("event_date", dansSeptJours)
+          .order("event_date", { ascending: true })
+          .limit(60)
+      : { data: [] as { id: string; title: string; event_date: string | null; body: unknown }[] },
+    profile?.role === "member"
+      ? Promise.all([
+          supabase.from("athlete_details").select("birth_date, position, throws, bats, guardian_name, guardian_phone").eq("profile_id", user!.id).maybeSingle(),
+          urlPhotoProfil(user!.id),
+        ]).then(([{ data: fiche }, photo]) => completudeFiche(fiche, Boolean(photo), locale))
+      : null,
+    chargerSondages(user!.id, estAdmin),
+    chargerMessagesTous(locale === "en" ? "en" : "fr"),
+    chargerStatutsJoueuses(),
+    chargerSportsJoueuses(),
+  ]);
 
   const evenementsReguliers = (aVenir ?? []).filter((e) => ((e.body ?? {}) as EvenementBody).mode !== "completer");
   const prochain = evenementsReguliers[0] ?? null;
   const nbSemaine = evenementsReguliers.filter((e) => (e.event_date ?? "") <= dansSeptJours).length;
 
-  let maReponse: "yes" | "no" | null = null;
-  if (prochain) {
-    const { data: rep } = await supabase
-      .from("attendance")
-      .select("response")
-      .eq("content_id", prochain.id)
-      .eq("profile_id", user!.id)
-      .maybeSingle();
-    maReponse = (rep?.response as "yes" | "no" | undefined) ?? null;
-  }
-
   // À FAIRE : entraînements à compléter (à faire avant leur date, ou en retard depuis moins de 14 jours).
-  let tachesPlan: { id: string; title: string; event_date: string; lieu: string; enRetard: boolean }[] = [];
-  if (estAthlete && teamIds.length) {
-    const { data: plans } = await supabase
-      .from("contents")
-      .select("id, title, event_date, body")
-      .in("team_id", teamIds)
-      .eq("kind", "agenda")
-      .gte("event_date", dateLocale(-14))
-      .lte("event_date", dansSeptJours)
-      .order("event_date", { ascending: true })
-      .limit(60);
-    const aCompleter = (plans ?? []).filter((e) => ((e.body ?? {}) as EvenementBody).mode === "completer");
-    const { data: faits } = aCompleter.length
-      ? await supabase.from("attendance").select("content_id, response").eq("profile_id", user!.id).in("content_id", aCompleter.map((e) => e.id))
-      : { data: [] as { content_id: string; response: string }[] };
-    const dejaFaits = new Set((faits ?? []).filter((f) => f.response === "yes").map((f) => f.content_id));
-    tachesPlan = aCompleter
-      .filter((e) => !dejaFaits.has(e.id))
-      .map((e) => ({ id: e.id, title: e.title, event_date: e.event_date ?? "", lieu: ((e.body ?? {}) as EvenementBody).lieu ?? "", enRetard: (e.event_date ?? "") < aujourdhui }));
-  }
-  let completude: ReturnType<typeof completudeFiche> | null = null;
-  if (profile?.role === "member") {
-    const { data: fiche } = await supabase.from("athlete_details").select("birth_date, position, throws, bats, guardian_name, guardian_phone").eq("profile_id", user!.id).maybeSingle();
-    completude = completudeFiche(fiche, Boolean(await urlPhotoProfil(user!.id)), locale);
-  }
+  const aCompleter = (plans ?? []).filter((e) => ((e.body ?? {}) as EvenementBody).mode === "completer");
+  const [{ data: rep }, { data: faits }] = await Promise.all([
+    prochain
+      ? supabase.from("attendance").select("response").eq("content_id", prochain.id).eq("profile_id", user!.id).maybeSingle()
+      : { data: null as { response: string } | null },
+    aCompleter.length
+      ? supabase.from("attendance").select("content_id, response").eq("profile_id", user!.id).in("content_id", aCompleter.map((e) => e.id))
+      : { data: [] as { content_id: string; response: string }[] },
+  ]);
+  const maReponse = (rep?.response as "yes" | "no" | undefined) ?? null;
+  const dejaFaits = new Set((faits ?? []).filter((f) => f.response === "yes").map((f) => f.content_id));
+  const tachesPlan = aCompleter
+    .filter((e) => !dejaFaits.has(e.id))
+    .map((e) => ({ id: e.id, title: e.title, event_date: e.event_date ?? "", lieu: ((e.body ?? {}) as EvenementBody).lieu ?? "", enRetard: (e.event_date ?? "") < aujourdhui }));
 
   const ficheIncomplete = completude?.essentielManquant ?? false;
 
-  const sondages = await chargerSondages(user!.id, estAdmin);
   const sondagesOuverts = sondages.filter((s) => !s.closed && !s.monVote && s.maDates.length === 0);
   const sondagesAFaire = sondagesOuverts.length;
   const annonce = sondagesOuverts.find((s) => s.description) ?? null; // annonce en tête de l'accueil jusqu'à la réponse
 
   const nbAFaire = sondagesAFaire + tachesPlan.length + (ficheIncomplete ? 1 : 0);
 
-  const messages = await chargerMessagesTous(locale === "en" ? "en" : "fr");
-  const statutPropre = (await chargerStatutsJoueuses())[user!.id] ?? 1;
+  const statutPropre = statuts[user!.id] ?? 1;
   const aSelection = statutPropre > 1 || equipes.some((m) => m.role_in_team === "athlete" && m.status_id > 1);
   // Les joueurs de baseball ont leur propre message d'accueil (sport choisi, sinon sport de leurs équipes).
-  const sportMembre = sportEffectif(user!.id, await chargerSportsJoueuses(), equipes.map((e) => e.team?.sport ?? "").filter(Boolean));
+  const sportMembre = sportEffectif(user!.id, sports, equipes.map((e) => e.team?.sport ?? "").filter(Boolean));
   const messageAccueil = sportMembre === "baseball" ? messages.baseball : aSelection ? messages.selection : messages.prospect;
   const messagesAffiches = [
     profile?.role === "member" ? messageAccueil : "",

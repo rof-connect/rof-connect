@@ -3,6 +3,7 @@ import { groupeBrasDe } from "@/lib/groupe-bras";
 import { ProgrammeBras } from "@/components/membres/ProgrammeBras";
 import { getLocale } from "@/lib/i18n/server";
 import { bouton } from "@/components/ui/boutons";
+import { utilisateurCourant } from "@/lib/supabase/session";
 
 const TEXTES = {
   fr: {
@@ -32,9 +33,7 @@ export default async function BrasPage() {
   const langue = await getLocale();
   const T = TEXTES[langue];
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await utilisateurCourant();
   const [{ data: profile }, { data: roles }] = await Promise.all([
     supabase.from("profiles").select("role").eq("id", user!.id).single(),
     supabase.from("team_members").select("role_in_team").eq("profile_id", user!.id),

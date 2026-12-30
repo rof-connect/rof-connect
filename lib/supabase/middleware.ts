@@ -23,9 +23,9 @@ export async function updateSession(request: NextRequest) {
     },
   );
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Signature du jeton vérifiée sur place ; Supabase n'est appelé que pour renouveler une session expirée.
+  const { data } = await supabase.auth.getClaims();
+  const user = data?.claims;
 
   const isProtected = PROTECTED_PREFIXES.some((p) => request.nextUrl.pathname.startsWith(p));
   if (isProtected && !user) {

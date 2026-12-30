@@ -11,6 +11,7 @@ import { seancesSprintAgenda } from "@/lib/programme-sprint";
 import { seancesBrasAgenda, type Video } from "@/lib/programme-bras";
 import { groupeBrasDe } from "@/lib/groupe-bras";
 import { getLocale } from "@/lib/i18n/server";
+import { utilisateurCourant } from "@/lib/supabase/session";
 
 type EvenementBody = {
   type?: string;
@@ -32,18 +33,13 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
   const { equipe: filtre = "" } = await searchParams;
   const langue = await getLocale();
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await utilisateurCourant();
 
-  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user!.id).single();
+  const [{ data: profile }, { data: memberships }] = await Promise.all([
+    supabase.from("profiles").select("role").eq("id", user!.id).single(),
+    supabase.from("team_members").select("team_id, role_in_team, teams!inner (id, name)").eq("profile_id", user!.id).eq("teams.archived", false),
+  ]);
   const estAdmin = profile?.role === "admin";
-
-  const { data: memberships } = await supabase
-    .from("team_members")
-    .select("team_id, role_in_team, teams!inner (id, name)")
-    .eq("profile_id", user!.id)
-    .eq("teams.archived", false);
 
   const equipes = (memberships ?? []).map((m) => ({
     id: m.team_id,
@@ -65,52 +61,50 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
     : { data: [] as { id: string; title: string; event_date: string | null; body: unknown; team_id: string }[] };
 
   const ids = (evenements ?? []).map((e) => e.id);
-  const { data: presences } = ids.length
-    ? await supabase.from("attendance").select("content_id, profile_id, response").in("content_id", ids)
-    : { data: [] as { content_id: string; profile_id: string; response: string }[] };
-
-  // Alignements, seulement pour les équipes que l'utilisateur entraîne (vue des présences).
-  const rosters = new Map<string, { id: string; nom: string }[]>();
   const idsCoachVisibles = equipesVisibles.filter((e) => e.peutEditer).map((e) => e.id);
-  if (idsCoachVisibles.length) {
-    const { data: membres } = await supabase
-      .from("team_members")
-      .select("team_id, profile_id, profiles (full_name)")
-      .in("team_id", idsCoachVisibles)
-      .eq("role_in_team", "athlete");
-    for (const m of membres ?? []) {
-      const p = Array.isArray(m.profiles) ? m.profiles[0] : m.profiles;
-      rosters.set(m.team_id, [...(rosters.get(m.team_id) ?? []), { id: m.profile_id, nom: p?.full_name ?? "—" }]);
-    }
+  const adminStockage = createAdminClient();
+  // PDF joints et photos des exercices : liens signés d'une heure, demandés en une seule fois.
+  const cheminsPdf = [...new Set((evenements ?? []).map((e) => ((e.body ?? {}) as EvenementBody).pdf_path ?? "").filter(Boolean))];
+  const cheminsImages = [...new Set((evenements ?? []).flatMap((e) => ((e.body ?? {}) as EvenementBody).exercices_blocs?.flatMap((b) => b.exercices.map((x) => x.image ?? "")) ?? []).filter(Boolean))];
+  const chemins = [...cheminsPdf, ...cheminsImages];
+  // Programme sprint : séances ajoutées à l'agenda des joueuses qui ne sont plus Prospect
+  // (la Direction et les entraîneurs les voient aussi). Vue « Toutes » seulement.
+  const personnel = estAdmin || equipes.some((e) => e.peutEditer);
+
+  const [{ data: presences }, { data: membres }, { data: signes }, voitSprint, groupeBras] = await Promise.all([
+    ids.length
+      ? supabase.from("attendance").select("content_id, profile_id, response").in("content_id", ids)
+      : { data: [] as { content_id: string; profile_id: string; response: string }[] },
+    // Alignements, seulement pour les équipes que l'utilisateur entraîne (vue des présences).
+    idsCoachVisibles.length
+      ? supabase.from("team_members").select("team_id, profile_id, profiles (full_name)").in("team_id", idsCoachVisibles).eq("role_in_team", "athlete")
+      : { data: [] as { team_id: string; profile_id: string; profiles: unknown }[] },
+    chemins.length
+      ? adminStockage.storage.from("media").createSignedUrls(chemins, 60 * 60)
+      : { data: [] as { path: string | null; signedUrl: string }[] },
+    filtre ? false : personnel ? true : parcoursOuvert(user!.id),
+    filtre || personnel ? null : groupeBrasDe(user!.id),
+  ]);
+
+  const rosters = new Map<string, { id: string; nom: string }[]>();
+  for (const m of membres ?? []) {
+    const p = (Array.isArray(m.profiles) ? m.profiles[0] : m.profiles) as { full_name: string | null } | null;
+    rosters.set(m.team_id, [...(rosters.get(m.team_id) ?? []), { id: m.profile_id, nom: p?.full_name ?? "—" }]);
   }
 
-  // PDF joint à un événement : lien signé d'une heure (l'événement lui-même n'est visible que par les membres autorisés).
-  const adminStockage = createAdminClient();
+  const urlsSignes = new Map<string, string>();
+  for (const d of signes ?? []) if (d.path && d.signedUrl) urlsSignes.set(d.path, d.signedUrl);
   const urlsPdf = new Map<string, string>();
   for (const e of evenements ?? []) {
-    const chemin = ((e.body ?? {}) as EvenementBody).pdf_path;
-    if (!chemin) continue;
-    const { data } = await adminStockage.storage.from("media").createSignedUrl(chemin, 60 * 60);
-    if (data?.signedUrl) urlsPdf.set(e.id, data.signedUrl);
-  }
-
-  // Photos des exercices : liens signés d'une heure, demandés en une seule fois.
-  const cheminsImages = [...new Set((evenements ?? []).flatMap((e) => ((e.body ?? {}) as EvenementBody).exercices_blocs?.flatMap((b) => b.exercices.map((x) => x.image ?? "")) ?? []).filter(Boolean))];
-  const urlsImages = new Map<string, string>();
-  if (cheminsImages.length) {
-    const { data } = await adminStockage.storage.from("media").createSignedUrls(cheminsImages, 60 * 60);
-    for (const d of data ?? []) if (d.path && d.signedUrl) urlsImages.set(d.path, d.signedUrl);
+    const url = urlsSignes.get(((e.body ?? {}) as EvenementBody).pdf_path ?? "");
+    if (url) urlsPdf.set(e.id, url);
   }
 
   const jour = aujourdhui();
 
-  // Programme sprint : séances ajoutées à l'agenda des joueuses qui ne sont plus Prospect
-  // (la Direction et les entraîneurs les voient aussi). Vue « Toutes » seulement.
-  const voitSprint = !filtre && (estAdmin || equipes.some((e) => e.peutEditer) || (await parcoursOuvert(user!.id)));
   const seancesSprint = voitSprint ? (seancesSprintAgenda() as NonNullable<typeof evenements>) : [];
   // Programme de bras : dans l'agenda de toutes les joueuses, avec les quantités de leur groupe d'âge (le personnel voit les deux groupes).
-  const personnel = estAdmin || equipes.some((e) => e.peutEditer);
-  const seancesBras = filtre ? [] : (seancesBrasAgenda(personnel ? null : await groupeBrasDe(user!.id), langue) as NonNullable<typeof evenements>);
+  const seancesBras = filtre ? [] : (seancesBrasAgenda(groupeBras, langue) as NonNullable<typeof evenements>);
   const tous = [...(evenements ?? []), ...seancesSprint, ...seancesBras].sort((a, b) => (a.event_date ?? "").localeCompare(b.event_date ?? ""));
 
   const plusieursEquipes = equipes.length > 1;
@@ -147,7 +141,7 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
         profilId={user!.id}
         pdfUrl={urlsPdf.get(e.id) ?? null}
         pdfNom={body.pdf_nom ?? null}
-        blocs={body.exercices_blocs?.map((b) => ({ cle: b.cle, titre: b.titre, info: b.info, exercices: b.exercices.map((x) => ({ code: x.code, nom: x.nom, series: x.series, description: x.description, anim: x.anim ?? null, video: x.video ?? null, url: x.image ? urlsImages.get(x.image) ?? null : null })) })) ?? null}
+        blocs={body.exercices_blocs?.map((b) => ({ cle: b.cle, titre: b.titre, info: b.info, exercices: b.exercices.map((x) => ({ code: x.code, nom: x.nom, series: x.series, description: x.description, anim: x.anim ?? null, video: x.video ?? null, url: x.image ? urlsSignes.get(x.image) ?? null : null })) })) ?? null}
       />
     );
   };

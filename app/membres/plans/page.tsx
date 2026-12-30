@@ -5,6 +5,7 @@ import { getLocale } from "@/lib/i18n/server";
 import { CarteHub } from "@/components/membres/CarteHub";
 import { CartePlan } from "@/components/membres/CartePlan";
 import type { BlocProgramme } from "@/components/membres/CarteEvenement";
+import { utilisateurCourant } from "@/lib/supabase/session";
 
 export const metadata = { title: "Plans d'entraînement · ROF Connect" };
 
@@ -15,17 +16,12 @@ type CorpsPlan = {
 
 export default async function PlansPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user!.id).single();
+  const user = await utilisateurCourant();
+  const [{ data: profile }, { data: memberships }] = await Promise.all([
+    supabase.from("profiles").select("role").eq("id", user!.id).single(),
+    supabase.from("team_members").select("team_id, role_in_team, teams!inner (id, name)").eq("profile_id", user!.id).eq("teams.archived", false),
+  ]);
   const estAdmin = profile?.role === "admin";
-
-  const { data: memberships } = await supabase
-    .from("team_members")
-    .select("team_id, role_in_team, teams!inner (id, name)")
-    .eq("profile_id", user!.id)
-    .eq("teams.archived", false);
   const equipes = (memberships ?? []).map((m) => ({
     id: m.team_id,
     nom: ((Array.isArray(m.teams) ? m.teams[0] : m.teams) as { name: string } | null)?.name ?? "",

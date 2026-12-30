@@ -8,6 +8,7 @@ import { sportAdmin } from "@/lib/sport-admin";
 import { SelecteurSportAdmin } from "@/components/membres/SelecteurSportAdmin";
 import { bouton } from "@/components/ui/boutons";
 import { BoutonDeuxTemps } from "@/components/ui/BoutonDeuxTemps";
+import { utilisateurCourant } from "@/lib/supabase/session";
 
 const LABEL_OPTION: Record<string, string> = {
   ete: "Été",
@@ -27,19 +28,16 @@ export default async function GestionEquipesPage({
   const voirArchives = archives === "1";
 
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await utilisateurCourant();
 
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user!.id).single();
   if (profile?.role !== "admin") redirect("/membres");
 
-  const { data: org } = await supabase.from("organizations").select("id, name").limit(1).single();
-  const { data: teamsBrut } = await supabase
-    .from("teams")
-    .select("id, name, sport, season_year, option, archived")
-    .eq("archived", voirArchives);
-  const groupes = await chargerGroupes();
+  const [{ data: org }, { data: teamsBrut }, groupes] = await Promise.all([
+    supabase.from("organizations").select("id, name").limit(1).single(),
+    supabase.from("teams").select("id, name, sport, season_year, option, archived").eq("archived", voirArchives),
+    chargerGroupes(),
+  ]);
   const tousLesTeams = trierEquipes(teamsBrut);
   const teams = tousLesTeams.filter((t) => !groupes.has(t.id));
   const groupesListe = tousLesTeams.filter((t) => groupes.has(t.id));

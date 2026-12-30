@@ -2,12 +2,11 @@ import { createClient } from "@/lib/supabase/server";
 import { chargerSondages } from "@/lib/sondages";
 import { BoutonConfirmation } from "@/components/membres/BoutonConfirmation";
 import { voter } from "./actions";
+import { utilisateurCourant } from "@/lib/supabase/session";
 
 export default async function SondagesPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await utilisateurCourant();
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user!.id).single();
   const sondages = await chargerSondages(user!.id, profile?.role === "admin");
 

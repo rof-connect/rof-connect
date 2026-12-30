@@ -54,37 +54,30 @@ function datesDe(v?: Vote): string[] {
 /** Sondages visibles par l'utilisateur : « tous » ou ceux de ses équipes (la direction voit tout). */
 export async function chargerSondages(userId: string, estAdmin: boolean): Promise<Sondage[]> {
   const admin = createAdminClient();
-  const { data: polls } = await admin
-    .from("polls")
-    .select("id, title, description, image_path, kind, max_dates, closed, team_id, teams (name)")
-    .order("created_at", { ascending: false });
-
-  const sports = await chargerSportsSondages();
-  let mesEquipes = new Set<string>();
+  const [{ data: polls }, sports, { data: m }] = await Promise.all([
+    admin
+      .from("polls")
+      .select("id, title, description, image_path, kind, max_dates, closed, team_id, teams (name)")
+      .order("created_at", { ascending: false }),
+    chargerSportsSondages(),
+    estAdmin ? { data: [] as { team_id: string; teams: unknown }[] } : admin.from("team_members").select("team_id, teams (sport)").eq("profile_id", userId),
+  ]);
+  const mesEquipes = new Set((m ?? []).map((x) => x.team_id));
   const mesSports = new Set<string>();
-  if (!estAdmin) {
-    const { data: m } = await admin.from("team_members").select("team_id, teams (sport)").eq("profile_id", userId);
-    mesEquipes = new Set((m ?? []).map((x) => x.team_id));
-    (m ?? []).forEach((x) => {
-      const t = Array.isArray(x.teams) ? x.teams[0] : x.teams;
-      if (t?.sport) mesSports.add(t.sport);
-    });
-  }
+  (m ?? []).forEach((x) => {
+    const t = (Array.isArray(x.teams) ? x.teams[0] : x.teams) as { sport?: string } | null;
+    if (t?.sport) mesSports.add(t.sport);
+  });
   const visibles = (polls ?? []).filter(
     (p) => estAdmin || ((!p.team_id || mesEquipes.has(p.team_id)) && (!sports[p.id] || mesSports.has(sports[p.id]))),
   );
   if (visibles.length === 0) return [];
   const ids = visibles.map((p) => p.id);
 
-  const { data: options } = await admin
-    .from("poll_options")
-    .select("id, poll_id, label, image_path, position")
-    .in("poll_id", ids)
-    .order("position");
-  const { data: votes } = await admin
-    .from("poll_votes")
-    .select("poll_id, option_id, reponse_date, reponse_dates, profile_id, profiles (full_name)")
-    .in("poll_id", ids);
+  const [{ data: options }, { data: votes }] = await Promise.all([
+    admin.from("poll_options").select("id, poll_id, label, image_path, position").in("poll_id", ids).order("position"),
+    admin.from("poll_votes").select("poll_id, option_id, reponse_date, reponse_dates, profile_id, profiles (full_name)").in("poll_id", ids),
+  ]);
 
   const urls = new Map<string, string>();
   const urlsSondages = new Map<string, string>();

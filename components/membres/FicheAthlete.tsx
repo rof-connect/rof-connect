@@ -91,8 +91,10 @@ export async function FicheAthlete({
   }));
   const equipesAthlete = equipes.filter((e) => e.role_in_team === "athlete");
 
-  let stats = { total: 0, oui: 0, non: 0 };
-  if (equipesAthlete.length) {
+  // Présences aux activités passées.
+  const presences = async () => {
+    const vide = { total: 0, oui: 0, non: 0 };
+    if (!equipesAthlete.length) return vide;
     const { data: passes } = await client
       .from("contents")
       .select("id")
@@ -100,24 +102,25 @@ export async function FicheAthlete({
       .eq("kind", "agenda")
       .lt("event_date", dateLocale());
     const ids = (passes ?? []).map((p) => p.id);
-    if (ids.length) {
-      const { data: reps } = await client.from("attendance").select("response").eq("profile_id", profileId).in("content_id", ids);
-      stats = {
-        total: ids.length,
-        oui: (reps ?? []).filter((r) => r.response === "yes").length,
-        non: (reps ?? []).filter((r) => r.response === "no").length,
-      };
-    }
-  }
+    if (!ids.length) return vide;
+    const { data: reps } = await client.from("attendance").select("response").eq("profile_id", profileId).in("content_id", ids);
+    return {
+      total: ids.length,
+      oui: (reps ?? []).filter((r) => r.response === "yes").length,
+      non: (reps ?? []).filter((r) => r.response === "no").length,
+    };
+  };
 
-  const ouvert = vue ? await parcoursOuvert(profileId) : true; // parcours réservé aux joueuses non Prospect
-  const [photoUrl, liens, presentation] = await Promise.all([
+  const [stats, ouvert, photoUrl, liens, presentation, resultatsTests] = await Promise.all([
+    presences(),
+    vue ? parcoursOuvert(profileId) : true, // parcours réservé aux joueuses non Prospect
     urlPhotoProfil(profileId),
     liensDe(profileId),
-    vue ? presentationDe(profileId) : Promise.resolve(null),
+    vue ? presentationDe(profileId) : null,
+    // Tests physiques : réservés à la joueuse et à la Direction. Jamais lus pour un entraîneur (mode « staff »).
+    vue ? chargerTests(client, profileId) : null,
   ]);
-  // Tests physiques : réservés à la joueuse et à la Direction. Jamais lus pour un entraîneur (mode « staff »).
-  const tests = vue ? ((await chargerTests(client, profileId)) ?? []) : [];
+  const tests = resultatsTests ?? [];
   const nom = profile?.full_name || profile?.email || "";
   const initiales = nom
     .split(/\s+/)

@@ -5,13 +5,12 @@ import { FicheAthlete } from "@/components/membres/FicheAthlete";
 import { FormPhotoProfil } from "@/components/membres/FormPhotoProfil";
 import { urlPhotoProfil } from "@/lib/photo-profil";
 import { parcoursOuvert } from "@/lib/statuts";
+import { utilisateurCourant } from "@/lib/supabase/session";
 
 export default async function MoiPage({ searchParams }: { searchParams: Promise<{ modifier?: string }> }) {
   const { modifier } = await searchParams;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await utilisateurCourant();
   const uid = user!.id;
   const { t, locale } = await getDictionnaire();
   const h = t.hubs;

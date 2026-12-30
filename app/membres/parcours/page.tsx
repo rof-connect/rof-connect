@@ -4,12 +4,11 @@ import { QuestionnaireParcours } from "@/components/parcours/QuestionnaireParcou
 import { parcoursOuvert } from "@/lib/statuts";
 import { chargerSportsJoueuses, sportPourAge } from "@/lib/sport-joueuses";
 import { POSITIONS_SPORT } from "@/lib/parcours/calcul";
+import { utilisateurCourant } from "@/lib/supabase/session";
 
 export default async function ParcoursMembrePage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await utilisateurCourant();
 
   const { data: profile } = await supabase.from("profiles").select("full_name, email, role").eq("id", user!.id).single();
 
@@ -32,30 +31,19 @@ export default async function ParcoursMembrePage() {
       </main>
     );
   }
-  const { data: fiche } = await supabase
-    .from("athlete_details")
-    .select("birth_date, position, guardian_name, guardian_phone, guardian_email")
-    .eq("profile_id", user!.id)
-    .maybeSingle();
-  const { data: equipes } = await supabase
-    .from("team_members")
-    .select("teams!inner (name, sport)")
-    .eq("profile_id", user!.id)
-    .eq("role_in_team", "athlete")
-    .eq("teams.archived", false);
+  const [{ data: fiche }, { data: equipes }, sportsJoueuses, { data: precedentes }] = await Promise.all([
+    supabase.from("athlete_details").select("birth_date, position, guardian_name, guardian_phone, guardian_email").eq("profile_id", user!.id).maybeSingle(),
+    supabase.from("team_members").select("teams!inner (name, sport)").eq("profile_id", user!.id).eq("role_in_team", "athlete").eq("teams.archived", false),
+    chargerSportsJoueuses(),
+    supabase.from("parcours_demandes").select("id, created_at, courriel_envoye_le").eq("profile_id", user!.id).order("created_at", { ascending: false }),
+  ]);
 
   const nomComplet = (profile?.full_name ?? "").trim();
   const [prenom = "", ...reste] = nomComplet.split(/\s+/);
   const emailReel = (e?: string | null) => (e && !e.endsWith(".rofconnect.test") ? e : "");
   const sportsEquipes = (equipes ?? []).map((e) => (Array.isArray(e.teams) ? e.teams[0] : (e.teams as { sport: string } | null))?.sport ?? "").filter(Boolean);
-  const sport = sportPourAge(user!.id, await chargerSportsJoueuses(), sportsEquipes);
+  const sport = sportPourAge(user!.id, sportsJoueuses, sportsEquipes);
   const POSITIONS = POSITIONS_SPORT[sport];
-
-  const { data: precedentes } = await supabase
-    .from("parcours_demandes")
-    .select("id, created_at, courriel_envoye_le")
-    .eq("profile_id", user!.id)
-    .order("created_at", { ascending: false });
 
   return (
     <div className="flex-1">

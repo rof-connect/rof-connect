@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getDictionnaire } from "@/lib/i18n/server";
 import { FicheAthlete } from "@/components/membres/FicheAthlete";
 import { bouton } from "@/components/ui/boutons";
+import { utilisateurCourant } from "@/lib/supabase/session";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -14,9 +15,7 @@ export default async function ProfilVuParLaJoueusePage({ params }: { params: Pro
   if (!UUID.test(id)) notFound();
 
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await utilisateurCourant();
   const { data: moi } = await supabase.from("profiles").select("role").eq("id", user!.id).single();
   if (moi?.role !== "admin") redirect("/membres");
 

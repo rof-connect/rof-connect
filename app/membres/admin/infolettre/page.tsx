@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { chargerAbonnes, retirerAbonne } from "@/lib/infolettre";
 import { bouton } from "@/components/ui/boutons";
+import { utilisateurCourant } from "@/lib/supabase/session";
 
 export const dynamic = "force-dynamic";
 
@@ -23,9 +24,7 @@ async function retirer(formData: FormData) {
 
 export default async function InfolettrePage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await utilisateurCourant();
   const { data: moi } = await supabase.from("profiles").select("role").eq("id", user!.id).single();
   if (moi?.role !== "admin") redirect("/membres");
 

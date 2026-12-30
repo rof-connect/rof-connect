@@ -24,6 +24,7 @@ import { bouton } from "@/components/ui/boutons";
 import { BoutonDeuxTemps } from "@/components/ui/BoutonDeuxTemps";
 import { GestionTests } from "@/components/membres/GestionTests";
 import { chargerTests } from "@/lib/tests-physiques";
+import { utilisateurCourant } from "@/lib/supabase/session";
 
 const STATUTS = [
   { id: 1, nom: "Prospect" },
@@ -62,28 +63,26 @@ export default async function JoueursPage({
   const sportMemorise = await sportAdmin();
   const sport = sportUrl || sportMemorise;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await utilisateurCourant();
 
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user!.id).single();
   if (profile?.role !== "admin") redirect("/membres");
 
-  const { data: teamsBrut } = await supabase.from("teams").select("id, name, sport").eq("archived", false);
-  const sportsJoueuses = await chargerSportsJoueuses();
-  const groupes = await chargerGroupes(); // les groupes se gèrent dans leur propre page (Équipes) : ils ne comptent pas dans les équipes d'une joueuse
+  const [{ data: teamsBrut }, sportsJoueuses, groupes, { data: membershipsBrut }, { data: tousProfils }] = await Promise.all([
+    supabase.from("teams").select("id, name, sport").eq("archived", false),
+    chargerSportsJoueuses(),
+    chargerGroupes(), // les groupes se gèrent dans leur propre page (Équipes) : ils ne comptent pas dans les équipes d'une joueuse
+    supabase
+      .from("team_members")
+      .select("id, team_id, profile_id, status_id, profiles (full_name, email), teams!inner (name, sport)")
+      .eq("role_in_team", "athlete")
+      .eq("teams.archived", false),
+    // Toutes les joueuses inscrites à la plateforme, avec ou sans équipe.
+    supabase.from("profiles").select("id, full_name, email").eq("role", "member"),
+  ]);
   const teams = trierEquipes(teamsBrut).filter((t) => !groupes.has(t.id));
 
-  const { data: membershipsBrut } = await supabase
-    .from("team_members")
-    .select("id, team_id, profile_id, status_id, profiles (full_name, email), teams!inner (name, sport)")
-    .eq("role_in_team", "athlete")
-    .eq("teams.archived", false);
-
   const memberships = (membershipsBrut ?? []).filter((m) => !groupes.has(m.team_id));
-
-  // Toutes les joueuses inscrites à la plateforme, avec ou sans équipe.
-  const { data: tousProfils } = await supabase.from("profiles").select("id, full_name, email").eq("role", "member");
 
   const profileIds = [...new Set([...(memberships ?? []).map((m) => m.profile_id), ...(tousProfils ?? []).map((p) => p.id)])];
   const { data: fiches } = await supabase
@@ -120,12 +119,14 @@ export default async function JoueursPage({
     }
   });
 
-  const archivees = await chargerArchivees();
-  const tousLiens = await chargerTousLiens();
-  const statutsJoueuses = await chargerStatutsJoueuses();
-  const numeros = await chargerNumeros();
-  const infosRoster = await chargerInfosRoster();
-  const fichesJoueuses = await toutesPresentations();
+  const [archivees, tousLiens, statutsJoueuses, numeros, infosRoster, fichesJoueuses] = await Promise.all([
+    chargerArchivees(),
+    chargerTousLiens(),
+    chargerStatutsJoueuses(),
+    chargerNumeros(),
+    chargerInfosRoster(),
+    toutesPresentations(),
+  ]);
   // Valeur affichée : la fiche de la joueuse d'abord (ce que la famille a pu modifier), sinon l'ancienne saisie de la Direction.
   const infoDe = (id: string, k: "ville" | "grad" | "taille" | "ecole") => fichesJoueuses[id]?.profil?.[k] || infosRoster[id]?.[k] || "";
   const tousLesJoueurs = Array.from(parJoueur.entries()).sort((a, b) => a[1].nom.localeCompare(b[1].nom));

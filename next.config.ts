@@ -3,6 +3,9 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // pdfkit lit ses polices (.afm) dans node_modules : il ne doit pas être empaqueté.
   serverExternalPackages: ["pdfkit"],
+  // Navigation dans l'app : une page déjà vue se réaffiche tout de suite pendant 30 s, et les onglets du bas
+  // sont préparés d'avance. Toute action (présence, sondage, fiche, langue…) vide ce cache.
+  experimental: { staleTimes: { dynamic: 30, static: 60 } },
   // Adresse principale : royalonfield.ca (le .com et les www y redirigent).
   // Accueil de royalonfield.ca : le choix du sport (l'adresse reste royalonfield.ca/), puis /baseball ou /softball. La connexion à ROF Connect reste sur /connexion ;
   // rof-connect.vercel.app/ garde la page de connexion. Pour revenir en arrière : retirer ce bloc.

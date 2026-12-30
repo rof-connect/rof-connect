@@ -5,6 +5,7 @@ import { calculerRecalcul } from "@/lib/statuts-recalcul";
 import { dateReferenceAge } from "@/lib/statuts";
 import { appliquerRecalcul } from "@/app/membres/admin/statuts/actions";
 import { bouton } from "@/components/ui/boutons";
+import { utilisateurCourant } from "@/lib/supabase/session";
 
 export const dynamic = "force-dynamic";
 
@@ -13,9 +14,7 @@ const fmt = (d: string | Date) =>
 
 export default async function RecalculStatutsPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await utilisateurCourant();
   const { data: moi } = await supabase.from("profiles").select("role").eq("id", user!.id).single();
   if (moi?.role !== "admin") redirect("/membres");
 

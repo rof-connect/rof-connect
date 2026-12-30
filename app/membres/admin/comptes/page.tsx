@@ -5,12 +5,11 @@ import { FormInviterEntraineur } from "@/components/membres/FormInviterEntraineu
 import { FormInviterDirection } from "@/components/membres/FormInviterDirection";
 import { assignerEquipeCoach } from "./actions";
 import { bouton } from "@/components/ui/boutons";
+import { utilisateurCourant } from "@/lib/supabase/session";
 
 export default async function ComptesPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await utilisateurCourant();
 
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user!.id).single();
   if (profile?.role !== "admin") redirect("/membres");

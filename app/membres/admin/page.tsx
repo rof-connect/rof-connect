@@ -13,6 +13,7 @@ import { nbConversationsEnAttente } from "@/lib/conversations-admin";
 import { chargerSportsJoueuses, sportPourAge } from "@/lib/sport-joueuses";
 import { SelecteurSportAdmin } from "@/components/membres/SelecteurSportAdmin";
 import { CarteApp } from "@/components/membres/AppTelephone";
+import { utilisateurCourant } from "@/lib/supabase/session";
 
 const STATUTS = [
   { id: 1, nom: "Prospect" },
@@ -30,26 +31,32 @@ const STATUTS = [
 
 export default async function DirectionPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await utilisateurCourant();
 
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user!.id).single();
   if (profile?.role !== "admin") redirect("/membres");
 
-  const connexions = (await chargerConnexions()).filter((c) => c.vue).slice(0, 8);
-
-  const { data: teamsBrut } = await supabase.from("teams").select("id, name, sport, archived").eq("archived", false);
-  const sportFiltre = await sportAdmin();
-  const sportsJoueuses = await chargerSportsJoueuses();
-  const groupes = await chargerGroupes(); // les groupes ne comptent ni dans les effectifs ni dans le pipeline
+  const [toutesConnexions, { data: teamsBrut }, sportFiltre, sportsJoueuses, groupes, archivees, { data: membresBrut }, { data: comptes }, statutsJoueuses, { count: nbParcoursNouveaux }, nbMessagesEnAttente] = await Promise.all([
+    chargerConnexions(),
+    supabase.from("teams").select("id, name, sport, archived").eq("archived", false),
+    sportAdmin(),
+    chargerSportsJoueuses(),
+    chargerGroupes(), // les groupes ne comptent ni dans les effectifs ni dans le pipeline
+    chargerArchivees(),
+    supabase
+      .from("team_members")
+      .select("team_id, profile_id, status_id, profiles (full_name, created_at), teams!inner (id, sport)")
+      .eq("role_in_team", "athlete")
+      .eq("teams.archived", false),
+    supabase.from("profiles").select("id, full_name, email, created_at").eq("role", "member"),
+    chargerStatutsJoueuses(),
+    // À faire : tout ce qui attend une action de la Direction. Ajouter ici chaque nouvelle tâche.
+    supabase.from("parcours_demandes").select("id", { count: "exact", head: true }).eq("statut", "nouveau"),
+    // Conversations privées : une attend une réponse quand son dernier message n'est pas du personnel (lecture admin, même hors équipe).
+    nbConversationsEnAttente(),
+  ]);
+  const connexions = toutesConnexions.filter((c) => c.vue).slice(0, 8);
   const teams = trierEquipes(teamsBrut).filter((t) => !groupes.has(t.id) && (!sportFiltre || t.sport === sportFiltre));
-  const archivees = await chargerArchivees();
-  const { data: membresBrut } = await supabase
-    .from("team_members")
-    .select("team_id, profile_id, status_id, profiles (full_name, created_at), teams!inner (id, sport)")
-    .eq("role_in_team", "athlete")
-    .eq("teams.archived", false);
   const sportDeMembre = (m: { teams?: unknown }) => (Array.isArray(m.teams) ? (m.teams[0] as { sport?: string } | undefined) : (m.teams as { sport?: string } | null | undefined))?.sport;
   const membresTousSports = (membresBrut ?? []).filter((m) => !archivees.has(m.profile_id) && !groupes.has(m.team_id));
   // Le sport choisi pour la joueuse prime sur celui de ses équipes.
@@ -57,13 +64,11 @@ export default async function DirectionPage() {
   const idsAvecEquipe = new Set(membresTousSports.map((m) => m.profile_id));
   const idsDuSport = new Set(membres.map((m) => m.profile_id));
 
-  const { data: comptes } = await supabase.from("profiles").select("id, full_name, email, created_at").eq("role", "member");
   // Avec un sport choisi : les joueuses de ce sport, plus celles qui n'ont encore aucune équipe (sport pas encore décidé).
   const comptesActifs = (comptes ?? []).filter((c) => !archivees.has(c.id) && (!sportFiltre || sportsJoueuses[c.id] === sportFiltre || (!sportsJoueuses[c.id] && (idsDuSport.has(c.id) || !idsAvecEquipe.has(c.id)))));
   const nbComptes = comptesActifs.length;
 
   // Nouvelles connexions à gérer : Prospect = aucune équipe, ou seulement le statut Prospect.
-  const statutsJoueuses = await chargerStatutsJoueuses();
   const placees = new Set([
     ...membres.filter((m) => m.status_id > 1).map((m) => m.profile_id),
     ...Object.entries(statutsJoueuses).filter(([, st]) => st > 1).map(([id]) => id),
@@ -71,25 +76,18 @@ export default async function DirectionPage() {
   const aGerer = comptesActifs
     .filter((c) => !placees.has(c.id))
     .sort((a, b) => new Date(b.created_at ?? 0).getTime() - new Date(a.created_at ?? 0).getTime());
-  const { data: naissances } = await supabase
-    .from("athlete_details")
-    .select("profile_id, birth_date")
-    .in("profile_id", aGerer.length ? aGerer.map((c) => c.id) : ["00000000-0000-0000-0000-000000000000"]);
-  const naissanceDe = new Map((naissances ?? []).map((n) => [n.profile_id, n.birth_date as string | null]));
-
-  // À faire : tout ce qui attend une action de la Direction. Ajouter ici chaque nouvelle tâche.
-  const { count: nbParcoursNouveaux } = await supabase
-    .from("parcours_demandes")
-    .select("id", { count: "exact", head: true })
-    .eq("statut", "nouveau");
-  // Conversations privées : une attend une réponse quand son dernier message n'est pas du personnel (lecture admin, même hors équipe).
-  const nbMessagesEnAttente = await nbConversationsEnAttente();
-
   const profileIds = (membres ?? []).map((m) => m.profile_id);
-  const { data: fiches } = await supabase
-    .from("athlete_details")
-    .select("profile_id, birth_date, guardian_phone, photo_consent")
-    .in("profile_id", profileIds.length ? profileIds : ["00000000-0000-0000-0000-000000000000"]);
+  const [{ data: naissances }, { data: fiches }] = await Promise.all([
+    supabase
+      .from("athlete_details")
+      .select("profile_id, birth_date")
+      .in("profile_id", aGerer.length ? aGerer.map((c) => c.id) : ["00000000-0000-0000-0000-000000000000"]),
+    supabase
+      .from("athlete_details")
+      .select("profile_id, birth_date, guardian_phone, photo_consent")
+      .in("profile_id", profileIds.length ? profileIds : ["00000000-0000-0000-0000-000000000000"]),
+  ]);
+  const naissanceDe = new Map((naissances ?? []).map((n) => [n.profile_id, n.birth_date as string | null]));
   const ficheParProfil = new Map((fiches ?? []).map((f) => [f.profile_id, f]));
 
   const total = (membres ?? []).length;

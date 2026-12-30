@@ -10,6 +10,7 @@ import { chargerStatutsJoueuses, statutEffectif } from "@/lib/statuts";
 import { ajouterEnLot, ajouterParNoms } from "../actions-lot";
 import { ToutCocher } from "@/components/membres/ToutCocher";
 import { bouton } from "@/components/ui/boutons";
+import { utilisateurCourant } from "@/lib/supabase/session";
 
 const LABEL_OPTION: Record<string, string> = {
   ete: "Été",
@@ -43,9 +44,7 @@ export default async function EquipePage({ params, searchParams }: { params: Pro
   const { id } = await params;
   const rech = await searchParams;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await utilisateurCourant();
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user!.id).single();
   if (profile?.role !== "admin") redirect("/membres");
 
@@ -76,13 +75,16 @@ export default async function EquipePage({ params, searchParams }: { params: Pro
     ? (complet.data as EquipeFiche | null)
     : ((await supabase.from("teams").select("id, name, sport, season_year, option, archived").eq("id", id).maybeSingle()).data as EquipeFiche | null);
   if (!equipe) notFound();
-  const estGroupe = (await chargerGroupes()).has(id);
-
-  const { data: membres } = await supabase
-    .from("team_members")
-    .select("id, profile_id, role_in_team, status_id, profiles (full_name)")
-    .eq("team_id", id);
-  const archivees = await chargerArchivees();
+  const [groupes, { data: membres }, archivees, { data: tous }, sportsJoueuses, { data: liensSport }, statutsJoueuses] = await Promise.all([
+    chargerGroupes(),
+    supabase.from("team_members").select("id, profile_id, role_in_team, status_id, profiles (full_name)").eq("team_id", id),
+    chargerArchivees(),
+    supabase.from("profiles").select("id, full_name").eq("role", "member"),
+    chargerSportsJoueuses(),
+    supabase.from("team_members").select("profile_id, status_id, teams(sport, archived)").eq("role_in_team", "athlete"),
+    chargerStatutsJoueuses(),
+  ]);
+  const estGroupe = groupes.has(id);
 
   const nomDe = (m: NonNullable<typeof membres>[number]) => {
     const p = Array.isArray(m.profiles) ? m.profiles[0] : m.profiles;
@@ -93,10 +95,7 @@ export default async function EquipePage({ params, searchParams }: { params: Pro
 
   // Joueuses qu'on peut ajouter : membres inscrits pas encore dans cette équipe.
   const dejaDedans = new Set((membres ?? []).map((m) => m.profile_id));
-  const { data: tous } = await supabase.from("profiles").select("id, full_name").eq("role", "member");
   // Seules les joueuses du même sport que l'équipe sont proposées (une joueuse de softball ne peut pas aller en baseball, et inversement).
-  const sportsJoueuses = await chargerSportsJoueuses();
-  const { data: liensSport } = await supabase.from("team_members").select("profile_id, status_id, teams(sport, archived)").eq("role_in_team", "athlete");
   const sportsParEquipes = new Map<string, Set<string>>();
   (liensSport ?? []).forEach((l) => {
     const t = Array.isArray(l.teams) ? l.teams[0] : l.teams;
@@ -113,7 +112,6 @@ export default async function EquipePage({ params, searchParams }: { params: Pro
     .sort((a, b) => (a.full_name ?? "").localeCompare(b.full_name ?? ""));
 
   // Ajout en lot : filtres par nom, statut, date de naissance, et « sans équipe ».
-  const statutsJoueuses = await chargerStatutsJoueuses();
   const statutsEquipes = new Map<string, number[]>();
   (liensSport ?? []).forEach((l) => {
     const t = Array.isArray(l.teams) ? l.teams[0] : l.teams;

@@ -3,15 +3,14 @@ import { createClient } from "@/lib/supabase/server";
 import { parcoursOuvert } from "@/lib/statuts";
 import ProgrammeSprint from "@/components/membres/ProgrammeSprint";
 import { seanceDuJour } from "@/lib/programme-sprint";
+import { utilisateurCourant } from "@/lib/supabase/session";
 
 export const metadata = { title: "Programme sprint · ROF Connect" };
 
 export default async function SprintPage({ searchParams }: { searchParams: Promise<{ semaine?: string; seance?: string }> }) {
   const q = await searchParams;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await utilisateurCourant();
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user!.id).single();
 
   // Semaine en cours selon la date de départ du programme (ou celle demandée par le lien de l'agenda).

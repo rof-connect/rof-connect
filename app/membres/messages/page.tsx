@@ -1,23 +1,19 @@
 import { createClient } from "@/lib/supabase/server";
 import { Messagerie } from "@/components/membres/Messagerie";
 import { comparerEquipes } from "@/lib/equipes";
+import { utilisateurCourant } from "@/lib/supabase/session";
 
 const nomEquipe = (m: { teams: unknown }) => ((Array.isArray(m.teams) ? m.teams[0] : m.teams) as { name?: string } | null)?.name ?? "";
 
 export default async function MessagesPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await utilisateurCourant();
 
-  const { data: profile } = await supabase.from("profiles").select("role, full_name").eq("id", user!.id).single();
+  const [{ data: profile }, { data: memberships }] = await Promise.all([
+    supabase.from("profiles").select("role, full_name").eq("id", user!.id).single(),
+    supabase.from("team_members").select("team_id, role_in_team, teams!inner (id, name)").eq("profile_id", user!.id).eq("teams.archived", false),
+  ]);
   const estAdmin = profile?.role === "admin";
-
-  const { data: memberships } = await supabase
-    .from("team_members")
-    .select("team_id, role_in_team, teams!inner (id, name)")
-    .eq("profile_id", user!.id)
-    .eq("teams.archived", false);
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4 px-5 py-10">

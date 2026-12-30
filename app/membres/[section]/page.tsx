@@ -4,6 +4,7 @@ import { SECTIONS } from "@/lib/section-config";
 import { CarteContenu } from "@/components/membres/CarteContenu";
 import { FormAjoutContenu } from "@/components/membres/FormAjoutContenu";
 import { ImportExcel } from "@/components/membres/ImportExcel";
+import { utilisateurCourant } from "@/lib/supabase/session";
 
 export default async function SectionPage({ params }: { params: Promise<{ section: string }> }) {
   const { section } = await params;
@@ -11,9 +12,7 @@ export default async function SectionPage({ params }: { params: Promise<{ sectio
   if (!config) notFound();
 
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await utilisateurCourant();
 
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user!.id).single();
   const estAdmin = profile?.role === "admin";

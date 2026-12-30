@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { chargerMessagesTous } from "@/lib/messages-tous";
 import { majMessagesTous } from "./actions";
 import { bouton } from "@/components/ui/boutons";
+import { utilisateurCourant } from "@/lib/supabase/session";
 
 const champ = "w-full rounded-lg border border-rof-ligne bg-rof-craie px-3 py-2 text-sm text-rof-texte";
 
@@ -31,9 +32,7 @@ const BLOCS = [
 
 export default async function MessagesTousPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await utilisateurCourant();
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user!.id).single();
   if (profile?.role !== "admin") redirect("/membres");
 

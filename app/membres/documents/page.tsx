@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { CarteDocument } from "@/components/membres/CarteDocument";
 import { FormAjoutDocument } from "@/components/membres/FormAjoutDocument";
 import { chargerDocumentsGeneraux } from "@/lib/documents-generaux";
+import { utilisateurCourant } from "@/lib/supabase/session";
 
 type DocumentBody = {
   fichier_path?: string | null;
@@ -12,27 +13,20 @@ type DocumentBody = {
 
 export default async function DocumentsPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await utilisateurCourant();
 
-  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user!.id).single();
+  const [{ data: profile }, { data: memberships }, { data: statuts }, documentsGeneraux] = await Promise.all([
+    supabase.from("profiles").select("role").eq("id", user!.id).single(),
+    supabase.from("team_members").select("team_id, role_in_team, teams!inner (id, name)").eq("profile_id", user!.id).eq("teams.archived", false),
+    supabase.from("team_members").select("status_id, role_in_team").eq("profile_id", user!.id),
+    chargerDocumentsGeneraux(),
+  ]);
   const estAdmin = profile?.role === "admin";
 
-  const { data: memberships } = await supabase
-    .from("team_members")
-    .select("team_id, role_in_team, teams!inner (id, name)")
-    .eq("profile_id", user!.id)
-    .eq("teams.archived", false);
-
   // Documents pour toute l'académie : la Direction et les entraîneurs voient tout ; une joueuse seulement si elle n'est plus Prospect (sauf document ouvert à tous).
-  const { data: statuts } = await supabase
-    .from("team_members")
-    .select("status_id, role_in_team")
-    .eq("profile_id", user!.id);
   const estStaff = estAdmin || (statuts ?? []).some((s) => s.role_in_team === "coach");
   const statutMax = Math.max(1, ...(statuts ?? []).filter((s) => s.role_in_team === "athlete").map((s) => s.status_id ?? 1));
-  const generaux = (await chargerDocumentsGeneraux()).filter((d) => estStaff || statutMax >= (d.min_status ?? 2));
+  const generaux = documentsGeneraux.filter((d) => estStaff || statutMax >= (d.min_status ?? 2));
   const adminStorage = createAdminClient();
   const generauxAvecUrl = await Promise.all(
     generaux.map(async (d) => {

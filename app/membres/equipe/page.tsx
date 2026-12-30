@@ -1,22 +1,17 @@
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getDictionnaire } from "@/lib/i18n/server";
 import { CarteHub } from "@/components/membres/CarteHub";
 import { trierEquipes } from "@/lib/equipes";
+import { utilisateurCourant } from "@/lib/supabase/session";
 
 type Equipe = { id: string; name: string; sport: string };
 
 export default async function EquipePage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const { t } = await getDictionnaire();
-  const h = t.hubs;
-
+  const user = await utilisateurCourant();
   const admin = createAdminClient();
-  const { data: profile } = await admin.from("profiles").select("role").eq("id", user!.id).single();
+  const [{ t }, { data: profile }] = await Promise.all([getDictionnaire(), admin.from("profiles").select("role").eq("id", user!.id).single()]);
+  const h = t.hubs;
   const estAdmin = profile?.role === "admin";
 
   // Équipes dont l'utilisateur voit l'alignement : toutes pour la direction, sinon celles qu'il entraîne.

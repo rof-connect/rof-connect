@@ -4,15 +4,14 @@ import { CLES_DIVISION, chargerLfjmq } from "@/lib/lfjmq";
 import { OPTIONS_DIVISION } from "@/lib/lfjmq-saison";
 import { bouton } from "@/components/ui/boutons";
 import { majWidgetsLfjmq } from "./actions";
+import { utilisateurCourant } from "@/lib/supabase/session";
 
 const champ = "w-full rounded-lg border border-rof-ligne bg-rof-craie px-3 py-2 text-sm text-rof-texte placeholder:text-rof-gris/60";
 const etiquette = "mb-1 text-xs font-semibold uppercase tracking-wide text-rof-gris";
 
 export default async function LfjmqAdminPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await utilisateurCourant();
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user!.id).single();
   if (profile?.role !== "admin") redirect("/membres");
 

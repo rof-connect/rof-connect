@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { calculer, resumeTexte } from "@/lib/parcours/calcul";
 import { majDemandeParcours } from "./actions";
 import { bouton } from "@/components/ui/boutons";
+import { utilisateurCourant } from "@/lib/supabase/session";
 
 const STATUTS = [
   ["nouveau", "Nouveau"],
@@ -34,9 +35,7 @@ type Demande = {
 export default async function ParcoursAdminPage({ searchParams }: { searchParams: Promise<{ statut?: string }> }) {
   const { statut: demande } = await searchParams;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await utilisateurCourant();
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user!.id).single();
   if (profile?.role !== "admin") redirect("/membres");
 
