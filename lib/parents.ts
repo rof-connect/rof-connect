@@ -5,7 +5,7 @@ import { getResend, EXPEDITEUR } from "@/lib/resend";
 import { messageAccesParent, messageConfirmationParent } from "@/lib/courriel-parent";
 
 const SUFFIXE = "(2e courriel)"; // reconnu par app/membres/layout.tsx : ouvre directement le compte principal
-const REPONDRE_A = "royal@lentrepotdubaseball.com";
+const REPONDRE_A = "info@royalonfield.ca";
 
 export type AccesParent = { id: string; email: string };
 type Resultat = { ok: boolean; message: string };

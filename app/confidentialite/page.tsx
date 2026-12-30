@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   description: "Comment Royal On Field recueille, utilise et protège les renseignements personnels.",
 };
 
-const COURRIEL = "royal@lentrepotdubaseball.com";
+const COURRIEL = "info@royalonfield.ca";
 
 type Section = { titre: string; texte?: string[]; liste?: string[] };
 

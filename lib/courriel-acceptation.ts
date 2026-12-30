@@ -6,7 +6,7 @@ import { chargerSportsJoueuses } from "@/lib/sport-joueuses";
 import { equipeSelonStatut, messageSeance, seanceActive } from "@/lib/seance-23-dec";
 
 const FICHIER = "courriels-acceptation.json"; // bucket privé « media » : { idJoueuse: date d'envoi }
-const REPONDRE_A = "royal@lentrepotdubaseball.com";
+const REPONDRE_A = "info@royalonfield.ca";
 const SITE = "https://royalonfield.ca";
 
 const echapper = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);

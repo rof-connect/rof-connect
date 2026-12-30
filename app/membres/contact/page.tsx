@@ -74,8 +74,8 @@ export default function ContactPage() {
             </div>
           ))}
         </div>
-        <a href="mailto:royal@lentrepotdubaseball.com" className="inline-flex min-h-11 w-fit items-center text-base text-rof-poudre underline">
-          royal@lentrepotdubaseball.com
+        <a href="mailto:info@royalonfield.ca" className="inline-flex min-h-11 w-fit items-center text-base text-rof-poudre underline">
+          info@royalonfield.ca
         </a>
       </section>
     </main>

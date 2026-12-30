@@ -25,7 +25,7 @@ export function adresseAutreLangue(lang: Lang, page?: Page) {
   return adresse(lang === "fr" ? "en" : "fr", page);
 }
 
-export const MAIL = "royal@lentrepotdubaseball.com";
+export const MAIL = "info@royalonfield.ca";
 
 type Dico = {
   htmlLang: string;

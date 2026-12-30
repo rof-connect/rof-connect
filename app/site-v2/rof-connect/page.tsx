@@ -198,8 +198,8 @@ export default async function RofConnectPage({ searchParams }: { searchParams: P
               <h3>Une question sur ROF Connect?</h3>
               <p>Écris-nous : on t&apos;aide à créer ton compte ou à retrouver ton accès.</p>
             </div>
-            <a className="btn solid" href="mailto:royal@lentrepotdubaseball.com">
-              royal@lentrepotdubaseball.com
+            <a className="btn solid" href="mailto:info@royalonfield.ca">
+              info@royalonfield.ca
             </a>
           </div>
         </div>

@@ -177,7 +177,7 @@ export default async function CoachesPage() {
             <p className="cc-texte cc-clair">
               Looking for an athlete, a game schedule or a video? Write to the Director of Excellence, Nicholas Di Peco. Our athletes and their families are based in Québec, Canada (Eastern time).
             </p>
-            <a className="btn solid" href="mailto:royal@lentrepotdubaseball.com?subject=College%20recruiting%20-%20Royal%20On%20Field">royal@lentrepotdubaseball.com</a>
+            <a className="btn solid" href="mailto:info@royalonfield.ca?subject=College%20recruiting%20-%20Royal%20On%20Field">info@royalonfield.ca</a>
           </div>
         </section>
       </div>

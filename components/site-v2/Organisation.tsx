@@ -71,7 +71,7 @@ export function Organisation({ sport, entraineurs }: { sport: Sport; entraineurs
             <p>Une question sur le programme, l&apos;inscription ou le parcours vers le collège américain?</p>
           </div>
           <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-            <a className="btn solid" href="mailto:royal@lentrepotdubaseball.com">royal@lentrepotdubaseball.com</a>
+            <a className="btn solid" href="mailto:info@royalonfield.ca">info@royalonfield.ca</a>
             <Link className="btn ghost" href={`/joindre?sport=${sport}`}>Joindre le programme</Link>
           </div>
         </div>

@@ -87,7 +87,7 @@ export default function VarsityPage() {
               <h3>{v.places}</h3>
               <p>Écris-nous pour réserver ta place et être informé des prochaines étapes. Plus de détails à venir.</p>
             </div>
-            <a className="btn solid" href="mailto:royal@lentrepotdubaseball.com">royal@lentrepotdubaseball.com</a>
+            <a className="btn solid" href="mailto:info@royalonfield.ca">info@royalonfield.ca</a>
           </div>
         </div>
       </section>

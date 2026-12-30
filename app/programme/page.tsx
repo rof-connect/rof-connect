@@ -414,9 +414,9 @@ export default async function ProgrammePage() {
         <p className="mt-1 text-sm text-[#A9B4C4]">{L.obnl}</p>
         <ul className="mt-4 flex flex-wrap items-center justify-center gap-1">
           <li>
-            <a href="mailto:royal@lentrepotdubaseball.com" className="inline-flex min-h-11 items-center gap-2 rounded-[6px] px-3 text-sm text-[#F5F7FA] hover:bg-[#0B0B0D]">
+            <a href="mailto:info@royalonfield.ca" className="inline-flex min-h-11 items-center gap-2 rounded-[6px] px-3 text-sm text-[#F5F7FA] hover:bg-[#0B0B0D]">
               <IcCourriel className="h-5 w-5" />
-              royal@lentrepotdubaseball.com
+              info@royalonfield.ca
             </a>
           </li>
           {INSTAGRAM_URL && (

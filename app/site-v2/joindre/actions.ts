@@ -56,6 +56,6 @@ export async function demanderEvaluation(_prev: EtatEvaluation, f: FormData): Pr
     </div>`;
 
   const parti = await envoyerADirection(`Demande d'évaluation (${sport}) — ${sansLien(valeurs.athlete)}`, html, valeurs.courriel);
-  if (!parti) return erreur("Ta demande n'a pas pu être envoyée. Réessaie dans un instant ou écris-nous à royal@lentrepotdubaseball.com.");
+  if (!parti) return erreur("Ta demande n'a pas pu être envoyée. Réessaie dans un instant ou écris-nous à info@royalonfield.ca.");
   return { ok: true, erreur: null };
 }

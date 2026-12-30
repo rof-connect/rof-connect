@@ -138,7 +138,7 @@ async function traiter(b: Record<string, unknown>, profileId: string | null): Pr
     const rep = await resend.emails.send({
       from: EXPEDITEUR,
       to: [i.courrielParent],
-      replyTo: NOTIFICATION,
+      replyTo: "info@royalonfield.ca",
       subject: `Le bilan de parcours de ${i.prenom} — ${v.programme}`,
       html:
         `<div style="font-family:Arial,sans-serif;color:#111;max-width:560px;line-height:1.5">` +

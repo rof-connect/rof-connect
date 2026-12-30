@@ -87,7 +87,7 @@ export function Cadre({ sport, provisoire, accueil, langue = "fr", children }: {
             </div>
             <div>
               <h5>Contact</h5>
-              <a href="mailto:royal@lentrepotdubaseball.com">royal@lentrepotdubaseball.com</a>
+              <a href="mailto:info@royalonfield.ca">info@royalonfield.ca</a>
               <a>Repentigny, Québec</a>
               <a>#EarnTheCrown</a>
             </div>

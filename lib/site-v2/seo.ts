@@ -45,7 +45,7 @@ export function organisationJsonLd() {
     description: "Programme élite de baseball et de softball à Repentigny, Québec : équipes de 8U à Prep School et de 10U à Varsity, parcours vers les collèges et universités.",
     sport: ["Baseball", "Softball"],
     slogan: "Earn the crown.",
-    email: "royal@lentrepotdubaseball.com",
+    email: "info@royalonfield.ca",
     address: { "@type": "PostalAddress", addressLocality: "Repentigny", addressRegion: "QC", addressCountry: "CA" },
     areaServed: ["Lanaudière", "Québec", "Canada"],
     sameAs: [INSTAGRAM, FACEBOOK, TIKTOK].filter(Boolean),

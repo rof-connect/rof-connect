@@ -53,7 +53,7 @@ export default async function CentrePage({ searchParams }: { searchParams: Promi
               <h3>Une question?</h3>
               <p>Écris-nous pour réserver ou en savoir plus sur le centre d&apos;entraînement.</p>
             </div>
-            <a className="btn solid" href="mailto:royal@lentrepotdubaseball.com">royal@lentrepotdubaseball.com</a>
+            <a className="btn solid" href="mailto:info@royalonfield.ca">info@royalonfield.ca</a>
           </div>
         </div>
       </section>
