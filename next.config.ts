@@ -1,6 +1,26 @@
 import type { NextConfig } from "next";
 
+/**
+ * Pages publiques gardées en mémoire par le réseau de Vercel (identiques pour tous, aucune session) : une visite ne relance
+ * pas le calcul. En-tête lu par Vercel seulement, jamais envoyé au navigateur ; la mémoire est vidée à chaque déploiement.
+ * Un changement fait par la Direction paraît donc après ce délai. Ne jamais ajouter ici /membres, /joueuse ou /site-v2/joueuses.
+ */
+const memoire = (source: string, secondes: number) => ({
+  source,
+  headers: [{ key: "Vercel-CDN-Cache-Control", value: `max-age=${secondes}` }],
+});
+
 const nextConfig: NextConfig = {
+  async headers() {
+    return [
+      // Alignements (noms, photos) : 5 minutes, pour qu'un retrait demandé par une famille paraisse vite.
+      memoire("/equipes/:id", 300),
+      // Contenu tiré de ROF Connect : 10 minutes.
+      ...["/softball", "/baseball", "/calendrier", "/organisation", "/coaches", "/lfjmq/:p*"].map((s) => memoire(s, 600)),
+      // Contenu écrit dans le code : 1 heure.
+      ...["/joindre", "/centre-entrainement", "/rof-connect"].map((s) => memoire(s, 3600)),
+    ];
+  },
   // pdfkit lit ses polices (.afm) dans node_modules : il ne doit pas être empaqueté.
   serverExternalPackages: ["pdfkit"],
   // Navigation dans l'app : une page déjà vue se réaffiche tout de suite pendant 30 s, et les onglets du bas

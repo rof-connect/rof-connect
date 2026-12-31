@@ -14,5 +14,6 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
+  // Les pages publiques n'utilisent pas la session : le proxy ne s'y exécute pas (économie de calcul chez Vercel).
+  matcher: ["/((?!(?:softball|baseball|equipes|varsity|calendrier|organisation|coaches|joindre|centre-entrainement|rof-connect|lfjmq|confidentialite)(?:/|$)|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
 };
