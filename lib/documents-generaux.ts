@@ -2,7 +2,7 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /** min_status : 2 = joueuses sélectionnées seulement (tout sauf Prospect), 1 = tout le monde. */
-export type DocumentGeneral = { id: string; titre: string; path: string; nom: string; min_status?: number };
+export type DocumentGeneral = { id: string; titre: string; path: string; nom: string; min_status?: number; ajoute_le?: string };
 
 const CLE = "documents_generaux";
 

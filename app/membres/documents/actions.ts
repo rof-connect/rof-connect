@@ -93,7 +93,7 @@ export async function ajouterDocumentGeneral(formData: FormData) {
   if (error) return;
 
   const liste = await chargerDocumentsGeneraux();
-  liste.unshift({ id: crypto.randomUUID(), titre, path: chemin, nom: fichier.name, min_status: minStatus });
+  liste.unshift({ id: crypto.randomUUID(), titre, path: chemin, nom: fichier.name, min_status: minStatus, ajoute_le: new Date().toISOString() });
   await enregistrerDocumentsGeneraux(liste);
   revalidatePath("/membres/documents");
 }

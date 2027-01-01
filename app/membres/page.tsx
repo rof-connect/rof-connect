@@ -15,6 +15,8 @@ import { urlPhotoProfil } from "@/lib/photo-profil";
 import { bouton as styleBouton } from "@/components/ui/boutons";
 import { CarteApp } from "@/components/membres/AppTelephone";
 import { utilisateurCourant } from "@/lib/supabase/session";
+import { Nouveautes } from "@/components/membres/Nouveautes";
+import { documentsRecents, estRecent, MISES_EN_LIGNE, type Nouveaute } from "@/lib/nouveautes";
 
 type EvenementBody = { type?: string; heure?: string | null; lieu?: string | null; mode?: string | null };
 
@@ -59,8 +61,11 @@ export default async function MembresPage() {
   const demain = dateLocale(1);
   const dansSeptJours = dateLocale(7);
 
+  const estStaff = equipes.some((e) => e.role_in_team === "coach");
+  const statutMax = Math.max(1, ...equipes.filter((e) => e.role_in_team === "athlete").map((e) => e.status_id ?? 1));
+
   // Toutes les lectures de l'accueil partent en même temps : la page attend la plus lente, pas leur somme.
-  const [{ data: aVenir }, { data: plans }, completude, sondages, messages, statuts, sports, sexes, { data: unTest }] = await Promise.all([
+  const [{ data: aVenir }, { data: plans }, completude, sondages, messages, statuts, sports, sexes, { data: unTest }, documentsNeufs] = await Promise.all([
     teamIds.length
       ? supabase
           .from("contents")
@@ -94,8 +99,9 @@ export default async function MembresPage() {
     chargerSportsJoueuses(),
     chargerSexes(),
     profile?.role === "member"
-      ? supabase.from("tests_physiques").select("test").eq("player_id", user!.id).limit(1)
-      : { data: null as { test: string }[] | null },
+      ? supabase.from("tests_physiques").select("created_at").eq("player_id", user!.id).order("created_at", { ascending: false }).limit(1)
+      : { data: null as { created_at: string }[] | null },
+    documentsRecents(teamIds, estStaff, statutMax),
   ]);
 
   const evenementsReguliers = (aVenir ?? [])
@@ -139,26 +145,22 @@ export default async function MembresPage() {
     messages.general,
   ].filter((m) => m.trim());
 
-  // Les ajouts récents, en boutons : la présentation (softball), les tests et le profil North Prospect.
+  // Les nouveautés des deux dernières semaines : documents, résultats de tests et sections ajoutées à l'application.
   const aDesTests = Boolean(unTest?.length);
   const offrirNP = profile?.role === "member" && (aDesTests || equipes.some((e) => e.role_in_team === "athlete" && e.team?.sport === "softball"));
-  const nouveautes = [
-    sportMembre === "softball" && {
-      href: "/membres/saison-2027",
-      titre: fr ? "Présentation de la saison 2027" : "2027 season presentation",
-      detail: fr ? "Sujet à changement" : "Subject to change",
-    },
-    aDesTests && {
-      href: "/membres/moi#tests",
-      titre: fr ? "Mes tests" : "My tests",
-      detail: fr ? "Mes résultats et ma progression" : "My results and progress",
-    },
-    offrirNP && {
-      href: "/membres/moi#north-prospect",
-      titre: "North Prospect",
-      detail: fr ? "Notre partenaire : envoie tes données et entre au classement canadien" : "Our partner: send your data and join the Canadian rankings",
-    },
-  ].filter((n) => n !== false);
+  const softball = sportMembre === "softball";
+  const nouveautes = (
+    [
+      ...documentsNeufs,
+      aDesTests && { cle: "tests", titre: fr ? "Mes tests" : "My tests", href: "/membres/moi#tests", date: unTest![0].created_at, icone: "tests" },
+      softball && { cle: "presentation", titre: fr ? "Saison 2027" : "2027 season", href: "/membres/saison-2027", date: MISES_EN_LIGNE.presentation, icone: "presentation" },
+      offrirNP && { cle: "np", titre: "North Prospect", href: "/membres/moi#north-prospect", date: MISES_EN_LIGNE.northProspect, icone: "northProspect" },
+      softball && { cle: "bras", titre: fr ? "Programme de bras" : "Arm program", href: "/membres/bras", date: MISES_EN_LIGNE.programmeBras, icone: "bras" },
+    ].filter((n) => n !== false) as Nouveaute[]
+  )
+    .filter((n) => estRecent(n.date))
+    .sort((x, y) => Date.parse(y.date) - Date.parse(x.date))
+    .slice(0, 6);
 
   const langue = locale === "en" ? "en-CA" : "fr-CA";
   const jourLong = (date: string) => new Date(date + "T12:00:00").toLocaleDateString(langue, { weekday: "long", day: "numeric", month: "long" });
@@ -317,22 +319,7 @@ export default async function MembresPage() {
         </section>
       )}
 
-      {nouveautes.length > 0 && (
-        <section className="mt-6">
-          <p className={`${titreSection} text-rof-gris`}>{fr ? "Nouveau" : "New"}</p>
-          <div className="mt-2 flex flex-col gap-2">
-            {nouveautes.map((n) => (
-              <Link key={n.href} href={n.href} className="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-rof-ligne bg-rof-blanc px-4 py-3 hover:border-rof-or active:scale-[0.99]">
-                <span className="min-w-0">
-                  <span className="block font-condensed text-lg font-bold uppercase leading-tight text-rof-texte">{n.titre}</span>
-                  <span className="block text-xs text-rof-gris">{n.detail}</span>
-                </span>
-                <span aria-hidden className="text-rof-or">→</span>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
+      <Nouveautes titre={fr ? "Nouveautés" : "What's new"} items={nouveautes} />
 
       {messagesAffiches.length > 0 && (
         <section className="mt-6 flex flex-col gap-2 rounded-xl border border-rof-ligne bg-rof-blanc p-4">
@@ -351,6 +338,7 @@ export default async function MembresPage() {
         <p className="font-condensed text-xs font-bold uppercase tracking-[0.2em] text-rof-gris">{a.acces}</p>
         <div className="mt-2 grid grid-cols-3 gap-2">
           {[
+            ...(softball && !estRecent(MISES_EN_LIGNE.presentation) ? [{ href: "/membres/saison-2027", label: fr ? "Saison 2027" : "2027 season", icone: "M4 5h16v11H4zM12 16v5M8 21h8" }] : []),
             { href: "/membres/plans", label: locale === "en" ? "Training" : "Entraînement", icone: "M6 7v10M18 7v10M3 9v6M21 9v6M6 12h12" },
             { href: "/membres/documents", label: t.nav.documents, icone: "M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6" },
             { href: "/membres/sondages", label: t.nav.sondages, icone: "M5 20V10M12 20V4M19 20v-7" },
